@@ -2,6 +2,7 @@ import { addDays, fmt, hhmm, key, mins } from './date'
 import { all, get, patch, put, remove, uid, type Block, type Chapter, type Ev, type Folder, type Formula, type Habit, type MonthGoal, type Period, type Photo, type Question, type RamadanItem, type Reading, type Study, type Subject, type Tables, type Task } from './db'
 import { FOLDERS, nextOrder, SUBJECTS } from './defaults'
 import { QURAN, SURAHS, type Ramadan } from './faith'
+import { editGoal } from './lifeForms'
 import { openForm, say } from './ui'
 
 export const COLORS = ['#B5616A', '#8E1B2A', '#D0875F', '#D9A441', '#6F7B52', '#8FB3A3', '#6F9C95', '#8FA6BD', '#33465F', '#A292B4', '#8A6A45']
@@ -24,7 +25,7 @@ export const editBlock = (date: string, b?: Block, start = '09:00') => openForm(
 })
 export const KINDS: Record<Ev['kind'], string> = { event: 'Event', appointment: 'Appointment', deadline: 'Deadline', reminder: 'Reminder', test: 'Test', revision: 'Revision' }
 const PLAIN = Object.entries(KINDS).filter(([k]) => k !== 'test' && k !== 'revision') as [string, string][]
-export const editEvent = (date: string, e?: Ev) => e?.kind === 'test' ? editTest(e.subject ?? '', e) : e?.kind === 'revision' ? editRevision(e.chapter!, e) : openForm({
+export const editEvent = (date: string, e?: Ev) => e?.goal && get('goals', e.goal) ? editGoal(e.date.slice(0, 4), get('goals', e.goal)) : e?.kind === 'test' ? editTest(e.subject ?? '', e) : e?.kind === 'revision' ? editRevision(e.chapter!, e) : openForm({
   title: e ? 'Edit date' : 'New date', save: e ? 'Save' : 'Add to calendar', values: e ?? { title: '', kind: 'event', date, time: '', notes: '' },
   fields: [{ name: 'title', label: 'What is it?', required: true }, { name: 'kind', label: 'Type', type: 'select', options: PLAIN },
     { name: 'date', label: 'Date', type: 'date', required: true, half: true }, { name: 'time', label: 'Time (optional)', type: 'time', half: true }, { name: 'notes', label: 'Notes', type: 'textarea' }, { name: 'milestone', label: 'An important milestone for my year', type: 'check' }],
@@ -46,9 +47,9 @@ export const addTo = (date: string) => openForm({
     } else put('events', { id, date, time: v.start, title, kind: v.what })
   },
 })
-export const editMonthGoal = (month: string, g?: MonthGoal) => openForm({
-  title: g ? 'Edit goal' : 'New goal for ' + fmt(month + '-01', { month: 'long' }), save: g ? 'Save goal' : 'Add goal', values: g ?? { title: '' }, fields: [{ name: 'title', label: 'Goal', required: true }],
-  onSave: v => put('monthGoals', g ? { ...g, title: v.title } : { id: uid(), month, title: v.title, done: false, order: nextOrder(all('monthGoals')) }), onDelete: g && (() => del('monthGoals', g, 'Goal')),
+export const editMonthGoal = (month: string, g?: MonthGoal, link = '') => openForm({
+  title: g ? 'Edit goal' : 'New goal for ' + fmt(month + '-01', { month: 'long' }), save: g ? 'Save goal' : 'Add goal', values: g ?? { title: '', goal: link }, fields: [{ name: 'title', label: 'Goal', required: true }, { name: 'goal', label: 'Part of a yearly goal', type: 'select', options: [['', 'Not linked'], ...all('goals').filter(x => x.year === month.slice(0, 4)).map(x => [x.id, x.title] as [string, string])] }],
+  onSave: v => put('monthGoals', g ? { ...g, title: v.title, goal: v.goal } : { id: uid(), month, title: v.title, goal: v.goal, done: false, order: nextOrder(all('monthGoals')) }), onDelete: g && (() => del('monthGoals', g, 'Goal')),
 })
 const SURAH_OPTS: [string, string][] = [['', 'Not set'], ...SURAHS.map((s, i) => [String(i + 1), `${i + 1}. ${s}`] as [string, string])]
 const JUZ_OPTS: [string, string][] = [['', 'Not set'], ...Array.from({ length: 30 }, (_, i) => [String(i + 1), `Juz ${i + 1}`] as [string, string])]
@@ -144,8 +145,8 @@ export const subjectsNow = () => merge(all('subjects'))
 /** Darkens a colour until it reads clearly as text on the cream cards. */
 export const readable = (hex: string) => { let c = hex; const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b }; for (let i = 0; i < 20 && 1.03 / (lum(c) + .05) < 5.2; i++) c = '#' + [1, 3, 5].map(j => Math.round(parseInt(c.slice(j, j + 2), 16) * .92).toString(16).padStart(2, '0')).join(''); return c }
 export const editHabit = (h?: Habit) => openForm({
-  title: h ? 'Edit habit' : 'New habit', save: h ? 'Save habit' : 'Add habit', values: h ?? { name: '' }, fields: [{ name: 'name', label: 'Habit', required: true }],
-  onSave: v => put('habits', h ? { ...h, name: v.name } : { id: uid(), name: v.name, order: nextOrder(all('habits')) }), onDelete: h && (() => del('habits', h, 'Habit')),
+  title: h ? 'Edit habit' : 'New habit', save: h ? 'Save habit' : 'Add habit', values: h ?? { name: '', times: '7' }, fields: [{ name: 'name', label: 'Habit', required: true }, { name: 'times', label: 'How often I hope to do it', type: 'select', options: [['7', 'Every day'], ...[6, 5, 4, 3, 2].map(n => [String(n), `${n} days a week`] as [string, string]), ['1', 'Once a week']] }, { name: 'color', label: 'Colour', type: 'swatch', options: FOLDERS.map(x => x.deep) }],
+  onSave: v => put('habits', h ? { ...h, name: v.name, times: v.times, color: v.color } : { id: uid(), name: v.name, times: v.times, color: v.color, order: nextOrder(all('habits')) }), onDelete: h && (() => del('habits', h, 'Habit')),
 })
 export const editPhoto = (p: Photo) => openForm({
   title: 'Photograph', save: 'Save caption', values: p, fields: [{ name: 'caption', label: 'Caption', max: 60 }],

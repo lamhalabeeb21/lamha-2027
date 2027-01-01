@@ -4,9 +4,6 @@ import * as P from './icons'
 import { Icon } from './ui'
 
 const PLAN: Record<string, [string, string[]]> = {
-  growth: ['Step 6', ['Goals for 2027 with milestones', 'Monthly goals linked to them', 'Full habit history and charts']],
-  wellness: ['Step 6', ['Movement', 'Sleep', 'Hydration', 'Self-care checklist']],
-  reading: ['Step 6', ['Bookshelf, cards and table', 'Covers, quotes and reviews', '50-book challenge', 'Monthly reading']],
   future: ['Step 7', ['Sealed letters', 'Opening dates', 'Letters already opened']],
   wins: ['Step 7', ['Achievements with photographs', 'Timeline and gallery']],
   memory: ['Step 7', ['Albums', 'Collage pages', 'Captions and stickers']],

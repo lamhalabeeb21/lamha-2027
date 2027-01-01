@@ -3,7 +3,7 @@ import { addDays, fmt, key, parse, week } from '../date'
 import { get, put, remove, setSettings, uid, useSettings, useTable, type Habit } from '../db'
 import { nextOrder, PRAYERS } from '../defaults'
 import { useExcused, useQuran, SURAHS } from '../faith'
-import { addPages, editHabit, editPhoto } from '../forms'
+import { addPages, editHabit, editPhoto, inkOn } from '../forms'
 import { PRINTS } from '../art'
 import * as P from '../icons'
 import { Check, readImage, say, Upload, useBlob } from '../ui'
@@ -24,8 +24,8 @@ export function Prayers({ today }: { today: string }) {
 
 /** Habits that tick themselves from what is logged elsewhere. */
 function useAuto() {
-  const { on } = useQuran(), st = new Set(useTable('studies').map(x => x.date))
-  return (h: Habit, d: string) => (/qur.?an/i.test(h.name) && on(d) > 0) || (/^study/i.test(h.name.trim()) && st.has(d))
+  const { on } = useQuran(), st = new Set(useTable('studies').map(x => x.date)), bk = new Set(useTable('bookLogs').map(x => x.date))
+  return (h: Habit, d: string) => (/qur.?an/i.test(h.name) && on(d) > 0) || (/^study/i.test(h.name.trim()) && st.has(d)) || (/^read(ing)?( books?)?$/i.test(h.name.trim()) && bk.has(d))
 }
 /** Compact Qur'an progress. The homepage also uses it on days when the prayer card rests. */
 export function QuranMini({ today }: { today: string }) {
@@ -56,16 +56,23 @@ export function HabitDay({ today }: { today: string }) {
     <p className="foot"><span>{shown.filter(has).length} of {shown.length} done</span></p></>
 }
 
-export function Habits({ today }: { today: string }) {
-  const { firstDay } = useSettings(), habits = [...useTable('habits')].sort((a, b) => a.order - b.order), logs = useTable('habitLogs'), prayers = useTable('prayers')
-  const [view, setView] = useState<'week' | 'month'>('week'), [at, setAt] = useState(0)
-  const excused = useExcused(), logged = useAuto()
+/** One place that knows whether a habit was done on a day, for the homepage and Personal Growth alike. */
+export function useHabitLog(today: string) {
+  const logs = useTable('habitLogs'), prayers = useTable('prayers'), excused = useExcused(), logged = useAuto()
   const set = new Set(logs.map(l => l.id)), full = new Map(prayers.map(p => [p.id, p.done.length]))
   // The prayers habit reads the prayer tracker, so nothing is ticked twice.
   const has = (h: Habit, d: string) => h.kind === 'prayers' ? full.get(d) === 5 : set.has(`${h.id}_${d}`) || logged(h, d)
   const skip = (h: Habit, d: string) => h.kind === 'prayers' && !has(h, d) && excused(d)
   const toggle = (h: Habit, d: string) => { const id = `${h.id}_${d}`; set.has(id) ? remove('habitLogs', id) : put('habitLogs', { id, habit: h.id, date: d }) }
   const run = (h: Habit) => { let n = 0, d = has(h, today) ? today : addDays(today, -1); while (has(h, d) || skip(h, d)) { if (has(h, d)) n++; d = addDays(d, -1) } return n }
+  return { has, skip, run, toggle, logged, excused, full }
+}
+export const habitTone = (h: Habit) => h.color ? { '--accent': h.color, '--on-accent': inkOn(h.color) } as any : undefined
+
+export function Habits({ today }: { today: string }) {
+  const { firstDay } = useSettings(), habits = [...useTable('habits')].sort((a, b) => a.order - b.order)
+  const [view, setView] = useState<'week' | 'month'>('week'), [at, setAt] = useState(0)
+  const { has, skip, run, toggle, logged, excused, full } = useHabitLog(today)
   const pct = (days: string[]) => { const p = days.filter(d => d <= today), t = p.reduce((s, d) => s + habits.filter(h => !skip(h, d)).length, 0); return t ? Math.round(p.reduce((s, d) => s + habits.filter(h => has(h, d)).length, 0) / t * 100) : 0 }
   const anchor = parse(today); if (view === 'month') { anchor.setDate(1); anchor.setMonth(anchor.getMonth() + at) } else anchor.setDate(anchor.getDate() + at * 7)
   const days = week(key(anchor), firstDay)
@@ -75,9 +82,9 @@ export function Habits({ today }: { today: string }) {
     <div className="bar"><div className="seg" role="group" aria-label="Habit view">{(['week', 'month'] as const).map(v => <button key={v} aria-pressed={view === v} onClick={() => { setView(v); setAt(0) }}>{v === 'week' ? 'Week' : 'Month'}</button>)}</div>
       <div className="month"><button className="icon" aria-label={`Previous ${view}`} onClick={() => setAt(at - 1)}><P.CaretLeft /></button><strong>{view === 'month' ? fmt(mdays[0], { month: 'long', year: 'numeric' }) : at === 0 ? 'This week' : `${fmt(days[0], { day: 'numeric', month: 'short' })} to ${fmt(days[6], { day: 'numeric', month: 'short' })}`}</strong><button className="icon" aria-label={`Next ${view}`} disabled={at >= 0} onClick={() => setAt(at + 1)}><P.CaretRight /></button></div></div>
     {view === 'week' ? <div className="habits"><div className="head"><span />{days.map(d => <span key={d} className={d === today ? 'on' : ''}>{fmt(d, { weekday: 'short' }).slice(0, 2)}<b>{parse(d).getDate()}</b></span>)}</div>
-      {habits.map(h => { const r = run(h); return <div className="h" key={h.id}><button className="row" onClick={() => editHabit(h)} aria-label={`Edit ${h.name}`}><span>{h.name}</span><small>{h.kind === 'prayers' && !excused(today) ? `${full.get(today) ?? 0} of 5 today, from your prayer tracker` : r > 1 ? `${r} days in a row` : `${days.filter(d => has(h, d)).length} of 7 days this week`}</small></button>
+      {habits.map(h => { const r = run(h); return <div className="h" key={h.id} style={habitTone(h)}><button className="row" onClick={() => editHabit(h)} aria-label={`Edit ${h.name}`}><span>{h.name}</span><small>{h.kind === 'prayers' && !excused(today) ? `${full.get(today) ?? 0} of 5 today, from your prayer tracker` : r > 1 && +(h.times ?? 7) === 7 ? `${r} days in a row` : `${days.filter(d => has(h, d)).length} of ${h.times ?? 7} days this week`}</small></button>
         {days.map(d => <button key={d} className="dot" role="checkbox" aria-checked={has(h, d)} disabled={d > today || h.kind === 'prayers' || logged(h, d)} aria-label={`${h.name}, ${fmt(d, { weekday: 'long' })}`} onClick={() => toggle(h, d)}><i>{has(h, d) && <P.Check weight="bold" />}</i></button>)}</div> })}</div>
-      : <div className="heat">{habits.map(h => <div key={h.id}><span>{h.name}</span><div>{mdays.map(d => <i key={d} className={has(h, d) ? 'on' : d > today ? 'later' : ''} title={fmt(d, { day: 'numeric', month: 'long' }) + (has(h, d) ? ', done' : '')} />)}</div><b>{mdays.filter(d => has(h, d)).length} days</b></div>)}</div>}
+      : <div className="heat">{habits.map(h => <div key={h.id} style={habitTone(h)}><span>{h.name}</span><div>{mdays.map(d => <i key={d} className={has(h, d) ? 'on' : d > today ? 'later' : ''} title={fmt(d, { day: 'numeric', month: 'long' }) + (has(h, d) ? ', done' : '')} />)}</div><b>{mdays.filter(d => has(h, d)).length} days</b></div>)}</div>}
     <p className="foot stats"><span><b className="big">{pct([today])}%</b> today</span><span><b className="big">{pct(shown)}%</b> {at === 0 ? `this ${view}` : `that ${view}`}</span>{view === 'week' && <span><b className="big">{pct(Array.from({ length: parse(today).getDate() }, (_, i) => addDays(today, -i)))}%</b> this month</span>}<button className="text" onClick={() => editHabit()}><P.Plus /> Habit</button></p>
   </>
 }

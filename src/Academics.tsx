@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { addDays, daysBetween, fmt, nice, parse, relative, week } from './date'
+import { addDays, daysBetween, fmt, hours, nice, parse, relative, week } from './date'
 import { patch, useSettings, useTable, put, type Chapter, type Ev, type Folder, type Subject } from './db'
 import { addRevision, editChapter, editFolder, editFormula, editQuestion, editRevision, editStudy, editSubject, editTest, inkOn, merge, readable } from './forms'
 import { SubjectArt } from './subjectArt'
@@ -9,13 +9,12 @@ import { Check } from './ui'
 
 export const CHECKS = [['theory', 'Theory completed'], ['notes', 'Notes completed'], ['concepts', 'Important concepts understood'], ['questions', 'Questions practised'], ['exercises', 'Textbook exercises completed'], ['revision', 'Revision completed'], ['test', 'Test or self-assessment completed']] as const
 const CLARITY = ['Poor', 'Average', 'Good', 'Excellent']
-const tone = (s: { deep: string; mid: string; pale: string }) => { const a = readable(s.deep); return { '--deep': s.deep, '--mid': s.mid, '--pale': s.pale, '--accent': a, '--on-accent': inkOn(a) } as CSSProperties }
-const hours = (m: number) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`
+export const tone = (s: { deep: string; mid: string; pale: string }) => { const a = readable(s.deep); return { '--deep': s.deep, '--mid': s.mid, '--pale': s.pale, '--accent': a, '--on-accent': inkOn(a) } as CSSProperties }
 const open = (h: string) => { location.hash = h }
 const useSubjects = () => merge(useTable('subjects'))
 /** Counts come from the ticks themselves, so they can never disagree with the chapters. */
 const progress = (cs: Chapter[]) => { const ticks = cs.reduce((n, c) => n + c.checks.length, 0), done = cs.filter(c => c.checks.length === CHECKS.length).length; return { pct: cs.length ? Math.round(ticks / (cs.length * CHECKS.length) * 100) : 0, done, left: cs.length - done, revised: cs.filter(c => c.checks.includes('revision')).length } }
-const away = (d: string, today: string) => { const n = daysBetween(today, d); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 0 ? `${-n} ${n === -1 ? 'day' : 'days'} ago` : `in ${n} days` }
+export const away = (d: string, today: string) => { const n = daysBetween(today, d); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 0 ? `${-n} ${n === -1 ? 'day' : 'days'} ago` : `in ${n} days` }
 
 /** Turns a^2 and x_{max} into proper raised and lowered text. Everything else stays exactly as typed. */
 export function Math_({ t }: { t: string }) {

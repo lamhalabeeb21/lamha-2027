@@ -11,6 +11,7 @@ export const week = (k: string, first = 1) => { const s = weekStart(k, first); r
 export const mins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
 export const hhmm = (m: number) => `${p(Math.floor(m / 60))}:${p(m % 60)}`
 export const nice = (t: string) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + p(m) : ''} ${h < 12 ? 'am' : 'pm'}` }
+export const hours = (m: number) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`
 export function relative(k: string, today: string) {
   if (k === today) return 'Today'
   if (k === addDays(today, 1)) return 'Tomorrow'

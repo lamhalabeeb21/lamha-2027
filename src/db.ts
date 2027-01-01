@@ -5,9 +5,9 @@ import { useSyncExternalStore } from 'react'
 type Base = { id: string; sample?: boolean; updatedAt?: number }
 export type Task = Base & { title: string; priority: 'high' | 'medium' | 'low'; date: string; deadline?: string; done: boolean; order: number }
 export type Block = Base & { date: string; start: string; end: string; title: string; color: string }
-export type Ev = Base & { date: string; time?: string; title: string; kind: 'event' | 'appointment' | 'deadline' | 'reminder' | 'test' | 'revision'; notes?: string; milestone?: boolean; subject?: string; chapter?: string; done?: boolean; score?: string; outOf?: string }
+export type Ev = Base & { date: string; time?: string; title: string; kind: 'event' | 'appointment' | 'deadline' | 'reminder' | 'test' | 'revision'; notes?: string; milestone?: boolean; subject?: string; chapter?: string; done?: boolean; score?: string; outOf?: string; goal?: string }
 export type Priority = Base & { date: string; slot: number; text: string; done: boolean }
-export type Habit = Base & { name: string; order: number; kind?: 'prayers' }
+export type Habit = Base & { name: string; order: number; kind?: 'prayers'; times?: string; color?: string }
 export type HabitLog = Base & { habit: string; date: string }
 export type Prayer = Base & { done: string[] }
 export type Water = Base & { glasses: number }
@@ -16,7 +16,7 @@ export type Card = Base & { order: number; span: number; hidden?: boolean; tint?
 export type Sticker = Base & { art?: string; image?: Blob; anchor: string; x: number; y: number; size: number; rot: number }
 export type Photo = Base & { image: Blob; caption: string; order: number }
 export type Note = Base & { text: string }
-export type MonthGoal = Base & { month: string; title: string; done: boolean; order: number }
+export type MonthGoal = Base & { month: string; title: string; done: boolean; order: number; goal?: string }
 /** Private. `end` is the last day not counted; without it the entry is still open. */
 export type Period = Base & { start: string; end?: string }
 export type Quran = Base & { total: number; surah: string; juz: string; goal: number; by?: string; round: number }
@@ -29,13 +29,23 @@ export type Chapter = Base & { subject: string; title: string; description?: str
 export type Question = Base & { chapter: string; text: string; done: boolean; order: number }
 export type Formula = Base & { subject: string; chapter?: string; name: string; formula: string; explanation?: string; notes?: string; order: number }
 export type Study = Base & { subject: string; chapter?: string; date: string; minutes: number; note?: string }
-export type Settings = Base & { name: string; waterTarget: number; affirmation: string; fonts: string; paper: string; paperImage?: Blob; wall: string; accent: string; firstDay: number; hijri?: number; collapsed?: boolean; arranged?: boolean; seeded?: boolean }
+export type Goal = Base & { year: string; title: string; description?: string; category?: string; deadline?: string; progress: number; status: 'active' | 'paused' | 'done'; order: number }
+export type Milestone = Base & { goal: string; text: string; done: boolean; order: number }
+export type Move = Base & { name: string; kind: string; date: string; minutes: number; notes?: string }
+/** The id is the date she woke up. */
+export type Sleep = Base & { bed: string; wake: string }
+export type Care = Base & { name: string; order: number }
+export type CareLog = Base & { care: string; date: string }
+export type Book = Base & { title: string; author?: string; genre?: string; shelf: 'reading' | 'want' | 'done' | 'paused'; cover?: Blob; color: string; start?: string; finish?: string; pages?: number; page?: number; rating?: number; review?: string; order: number }
+export type Quote = Base & { book: string; text: string; page?: string; order: number }
+export type BookLog = Base & { book: string; date: string; pages: number }
+export type Settings = Base & { name: string; waterTarget: number; affirmation: string; fonts: string; paper: string; paperImage?: Blob; wall: string; accent: string; firstDay: number; hijri?: number; bookGoals?: Record<string, number>; bookView?: string; collapsed?: boolean; arranged?: boolean; seeded?: boolean }
 export type Tables = {
   tasks: Task; blocks: Block; events: Ev; priorities: Priority; habits: Habit; habitLogs: HabitLog; prayers: Prayer
-  water: Water; folders: Folder; cards: Card; stickers: Sticker; photos: Photo; settings: Settings; notes: Note; monthGoals: MonthGoal; periods: Period; quran: Quran; readings: Reading; ramadan: RamadanYear; ramadanDays: RamadanDay; ramadanItems: RamadanItem; subjects: Subject; chapters: Chapter; questions: Question; formulas: Formula; studies: Study
+  water: Water; folders: Folder; cards: Card; stickers: Sticker; photos: Photo; settings: Settings; notes: Note; monthGoals: MonthGoal; periods: Period; quran: Quran; readings: Reading; ramadan: RamadanYear; ramadanDays: RamadanDay; ramadanItems: RamadanItem; subjects: Subject; chapters: Chapter; questions: Question; formulas: Formula; studies: Study; goals: Goal; milestones: Milestone; moves: Move; sleeps: Sleep; care: Care; careLogs: CareLog; books: Book; quotes: Quote; bookLogs: BookLog
 }
 type T = keyof Tables
-const names: T[] = ['tasks', 'blocks', 'events', 'priorities', 'habits', 'habitLogs', 'prayers', 'water', 'folders', 'cards', 'stickers', 'photos', 'settings', 'notes', 'monthGoals', 'periods', 'quran', 'readings', 'ramadan', 'ramadanDays', 'ramadanItems', 'subjects', 'chapters', 'questions', 'formulas', 'studies']
+const names: T[] = ['tasks', 'blocks', 'events', 'priorities', 'habits', 'habitLogs', 'prayers', 'water', 'folders', 'cards', 'stickers', 'photos', 'settings', 'notes', 'monthGoals', 'periods', 'quran', 'readings', 'ramadan', 'ramadanDays', 'ramadanItems', 'subjects', 'chapters', 'questions', 'formulas', 'studies', 'goals', 'milestones', 'moves', 'sleeps', 'care', 'careLogs', 'books', 'quotes', 'bookLogs']
 
 const mem = Object.fromEntries(names.map(n => [n, new Map()])) as { [K in T]: Map<string, Tables[K]> }
 const snap = Object.fromEntries(names.map(n => [n, []])) as unknown as { [K in T]: Tables[K][] }
