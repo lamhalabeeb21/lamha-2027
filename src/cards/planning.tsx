@@ -103,7 +103,7 @@ export function Calendar({ today }: { today: string }) {
 
 export function Upcoming({ today }: { today: string }) {
   const events = useTable('events'), tasks = useTable('tasks')
-  const rows = [...events.filter(e => e.date >= today).map(e => ({ id: e.id, date: e.date, time: e.time || '', title: e.title, kind: KINDS[e.kind], open: () => editEvent(e.date, e) })),
+  const rows = [...events.filter(e => e.date >= today && !e.done).map(e => ({ id: e.id, date: e.date, time: e.time || '', title: e.title, kind: KINDS[e.kind], open: () => editEvent(e.date, e) })),
     ...tasks.filter(t => t.deadline && t.deadline >= today && !t.done).map(t => ({ id: t.id, date: t.deadline!, time: '', title: t.title, kind: 'Task due', open: () => editTask(today, t) }))]
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 6)
   return <><ul className="soon">{rows.map(r => <li key={r.id}><button onClick={r.open}><time dateTime={r.date}><b>{parse(r.date).getDate()}</b>{fmt(r.date, { month: 'short' })}</time><span>{r.title}<small>{[r.kind, r.date === today ? 'today' : r.date === addDays(today, 1) ? 'tomorrow' : fmt(r.date, { weekday: 'long' }), r.time && nice(r.time)].filter(Boolean).join(', ')}</small></span></button></li>)}</ul>
@@ -116,7 +116,7 @@ export function Agenda({ date, today, full }: { date: string; today: string; ful
   const ev = useTable('events').filter(e => e.date === date).sort((a, b) => (a.time || '').localeCompare(b.time || ''))
   const due = tasks.filter(t => (every && t.date === date) || t.deadline === date), bl = blocks.filter(b => every && b.date === date).sort((a, b) => a.start.localeCompare(b.start))
   return <div className="agenda"><p><strong>{relative(date, today)}</strong><button className="text" onClick={() => full ? addTo(date) : editEvent(date)}><P.Plus /> Add</button></p>
-      {ev.map(e => <button className="row" key={e.id} onClick={() => editEvent(date, e)}><span>{e.title}</span><small>{[e.time && nice(e.time), KINDS[e.kind]].filter(Boolean).join(', ')}</small></button>)}
+      {ev.map(e => <button className={'row' + (e.done ? ' struck' : '')} key={e.id} onClick={() => editEvent(date, e)}><span>{e.title}</span><small>{[e.time && nice(e.time), KINDS[e.kind]].filter(Boolean).join(', ')}</small></button>)}
       {bl.map(b => <button className="row" key={b.id} onClick={() => editBlock(date, b)}><span>{b.title}</span><small>{nice(b.start)}</small></button>)}
       {due.map(t => <button className={'row' + (t.done ? ' struck' : '')} key={t.id} onClick={() => editTask(date, t)}><span>{t.title}</span><small>{t.deadline === date ? 'Task due' : 'Task'}</small></button>)}
       {!ev.length && !due.length && !bl.length && <p className="empty">{date === today && !full ? 'No events or deadlines today.' : 'Nothing planned.'}</p>}</div>

@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react'
 type Base = { id: string; sample?: boolean; updatedAt?: number }
 export type Task = Base & { title: string; priority: 'high' | 'medium' | 'low'; date: string; deadline?: string; done: boolean; order: number }
 export type Block = Base & { date: string; start: string; end: string; title: string; color: string }
-export type Ev = Base & { date: string; time?: string; title: string; kind: 'event' | 'appointment' | 'deadline' | 'reminder'; notes?: string; milestone?: boolean }
+export type Ev = Base & { date: string; time?: string; title: string; kind: 'event' | 'appointment' | 'deadline' | 'reminder' | 'test' | 'revision'; notes?: string; milestone?: boolean; subject?: string; chapter?: string; done?: boolean; score?: string; outOf?: string }
 export type Priority = Base & { date: string; slot: number; text: string; done: boolean }
 export type Habit = Base & { name: string; order: number; kind?: 'prayers' }
 export type HabitLog = Base & { habit: string; date: string }
@@ -24,13 +24,18 @@ export type Reading = Base & { date: string; pages: number; surah?: string; juz?
 export type RamadanYear = Base & { start: string; days: number; confirmed?: boolean; khatm: number; makeup?: boolean; madeUp?: number }
 export type RamadanDay = Base & { year: string; fast?: 'yes' | 'no'; taraweeh?: boolean; suhoor?: 'yes' | 'no'; suhoorNote?: string; reflection?: string }
 export type RamadanItem = Base & { year: string; kind: 'goal' | 'learning' | 'reminder'; text: string; done: boolean; order: number }
+export type Subject = Base & { name: string; art?: string; deep: string; mid: string; pale: string; order: number; library?: boolean; removed?: boolean }
+export type Chapter = Base & { subject: string; title: string; description?: string; order: number; checks: string[]; clarity?: string; notes?: string }
+export type Question = Base & { chapter: string; text: string; done: boolean; order: number }
+export type Formula = Base & { subject: string; chapter?: string; name: string; formula: string; explanation?: string; notes?: string; order: number }
+export type Study = Base & { subject: string; chapter?: string; date: string; minutes: number; note?: string }
 export type Settings = Base & { name: string; waterTarget: number; affirmation: string; fonts: string; paper: string; paperImage?: Blob; wall: string; accent: string; firstDay: number; hijri?: number; collapsed?: boolean; arranged?: boolean; seeded?: boolean }
 export type Tables = {
   tasks: Task; blocks: Block; events: Ev; priorities: Priority; habits: Habit; habitLogs: HabitLog; prayers: Prayer
-  water: Water; folders: Folder; cards: Card; stickers: Sticker; photos: Photo; settings: Settings; notes: Note; monthGoals: MonthGoal; periods: Period; quran: Quran; readings: Reading; ramadan: RamadanYear; ramadanDays: RamadanDay; ramadanItems: RamadanItem
+  water: Water; folders: Folder; cards: Card; stickers: Sticker; photos: Photo; settings: Settings; notes: Note; monthGoals: MonthGoal; periods: Period; quran: Quran; readings: Reading; ramadan: RamadanYear; ramadanDays: RamadanDay; ramadanItems: RamadanItem; subjects: Subject; chapters: Chapter; questions: Question; formulas: Formula; studies: Study
 }
 type T = keyof Tables
-const names: T[] = ['tasks', 'blocks', 'events', 'priorities', 'habits', 'habitLogs', 'prayers', 'water', 'folders', 'cards', 'stickers', 'photos', 'settings', 'notes', 'monthGoals', 'periods', 'quran', 'readings', 'ramadan', 'ramadanDays', 'ramadanItems']
+const names: T[] = ['tasks', 'blocks', 'events', 'priorities', 'habits', 'habitLogs', 'prayers', 'water', 'folders', 'cards', 'stickers', 'photos', 'settings', 'notes', 'monthGoals', 'periods', 'quran', 'readings', 'ramadan', 'ramadanDays', 'ramadanItems', 'subjects', 'chapters', 'questions', 'formulas', 'studies']
 
 const mem = Object.fromEntries(names.map(n => [n, new Map()])) as { [K in T]: Map<string, Tables[K]> }
 const snap = Object.fromEntries(names.map(n => [n, []])) as unknown as { [K in T]: Tables[K][] }

@@ -1,5 +1,5 @@
 import { addDays, key } from './date'
-import { all, get, put, uid, type Folder } from './db'
+import { all, get, put, uid, type Folder, type Subject } from './db'
 
 const f = (id: string, name: string, icon: string, deep: string, mid: string, pale: string, order: number): Folder => ({ id, name, icon, deep, mid, pale, order })
 export const FOLDERS: Folder[] = [
@@ -12,13 +12,10 @@ export const FOLDERS: Folder[] = [
   f('wins', 'Little Wins', 'Medal', '#8A5E14', '#D9A441', '#FAEBCB', 6),
   f('memory', 'Memory Lane', 'Camera', '#7A4A3F', '#C08F7C', '#F0DFD0', 7),
 ]
-export const SUBJECTS = [
-  { name: 'Physics', deep: '#5A0F1C', mid: '#8E1B2A', pale: '#C48A8A' },
-  { name: 'Chemistry', deep: '#6D2135', mid: '#D9A9AE', pale: '#F6E9DF' },
-  { name: 'Mathematics', deep: '#33465F', mid: '#8FA6BD', pale: '#F3EDDF' },
-  { name: 'Computer Science', deep: '#6F7B52', mid: '#A9B79B', pale: '#F7F3E4' },
-  { name: 'English', deep: '#A8636B', mid: '#7A5543', pale: '#F1E4CD' },
-]
+export const SUBJECTS: Subject[] = ([
+  ['physics', 'Physics', '#5A0F1C', '#8E1B2A', '#C48A8A', true], ['chemistry', 'Chemistry', '#6D2135', '#D9A9AE', '#F6E9DF', true], ['maths', 'Mathematics', '#33465F', '#8FA6BD', '#F3EDDF', true],
+  ['computing', 'Computer Science', '#6F7B52', '#A9B79B', '#F7F3E4', false], ['english', 'English', '#A8636B', '#7A5543', '#F1E4CD', false],
+] as const).map(([id, name, deep, mid, pale, library], order) => ({ id, name, art: id, deep, mid, pale, library, order }))
 // id, title, width out of 12, place on a phone
 export const CARDS: [string, string, number, number][] = [
   ['priorities', 'Top three', 5, 0], ['progress', 'Today in bloom', 3, 7], ['collage', 'Pinned up', 4, 8],

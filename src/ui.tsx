@@ -7,9 +7,9 @@ let toast: { text: string; undo?: () => void; n: number } | null = null
 let timer = 0
 const subs = new Set<() => void>()
 const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
-export function say(text: string, undo?: () => void) {
+export function say(text: string, undo?: () => void, ms = 6000) {
   toast = { text, undo, n: Date.now() }; subs.forEach(f => f())
-  clearTimeout(timer); timer = window.setTimeout(() => { toast = null; subs.forEach(f => f()) }, 6000)
+  clearTimeout(timer); timer = window.setTimeout(() => { toast = null; subs.forEach(f => f()) }, ms)
 }
 export function Toast() {
   const t = useSyncExternalStore(sub, () => toast)
