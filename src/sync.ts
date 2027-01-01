@@ -87,7 +87,7 @@ export function stop() {
 export async function tidy() {
   if (!user || unsent()) return
   const used = new Set<string>()
-  for (const t of ['photos', 'stickers', 'settings', 'books'] as const) for (const r of all(t) as any[]) for (const v of Object.values(r)) if (v instanceof Blob) used.add(await hash(v))
+  for (const t of ['photos', 'stickers', 'settings', 'books', 'wins', 'memories', 'scrapItems'] as const) for (const r of all(t) as any[]) for (const v of Object.values(r)) if (v instanceof Blob) used.add(await hash(v))
   const { data } = await bucket().list(user, { limit: 1000 })
   const old = (data ?? []).filter(f => !used.has(f.name) && Date.now() - Date.parse(f.created_at ?? '') > 864e5).map(f => `${user}/${f.name}`)
   if (old.length && !unsent()) await bucket().remove(old)

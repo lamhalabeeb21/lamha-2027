@@ -39,13 +39,21 @@ export type CareLog = Base & { care: string; date: string }
 export type Book = Base & { title: string; author?: string; genre?: string; shelf: 'reading' | 'want' | 'done' | 'paused'; cover?: Blob; color: string; start?: string; finish?: string; pages?: number; page?: number; rating?: number; review?: string; order: number }
 export type Quote = Base & { book: string; text: string; page?: string; order: number }
 export type BookLog = Base & { book: string; date: string; pages: number }
-export type Settings = Base & { name: string; waterTarget: number; affirmation: string; fonts: string; paper: string; paperImage?: Blob; wall: string; accent: string; firstDay: number; hijri?: number; bookGoals?: Record<string, number>; bookView?: string; collapsed?: boolean; arranged?: boolean; seeded?: boolean }
+/** A letter is a draft until it is sealed. Once sealed its words stay hidden until `open`. */
+export type Letter = Base & { title: string; text: string; date: string; open: string; sealed: boolean; opened?: boolean; paper?: string }
+export type Win = Base & { title: string; date: string; category?: string; image?: Blob; text?: string }
+export type Album = Base & { name: string; color: string; order: number }
+export type Memory = Base & { image: Blob; caption: string; date: string; album?: string }
+export type Scrap = Base & { title: string; album?: string; paper: string; order: number }
+/** x and y are the centre, w the width, all as percentages of the page. */
+export type ScrapItem = Base & { page: string; memory?: string; art?: string; image?: Blob; text?: string; color?: string; frame?: string; x: number; y: number; w: number; rot: number; z: number }
+export type Settings = Base & { name: string; waterTarget: number; affirmation: string; fonts: string; paper: string; paperImage?: Blob; wall: string; accent: string; firstDay: number; hijri?: number; bookGoals?: Record<string, number>; bookView?: string; winView?: string; collapsed?: boolean; arranged?: boolean; seeded?: boolean }
 export type Tables = {
   tasks: Task; blocks: Block; events: Ev; priorities: Priority; habits: Habit; habitLogs: HabitLog; prayers: Prayer
-  water: Water; folders: Folder; cards: Card; stickers: Sticker; photos: Photo; settings: Settings; notes: Note; monthGoals: MonthGoal; periods: Period; quran: Quran; readings: Reading; ramadan: RamadanYear; ramadanDays: RamadanDay; ramadanItems: RamadanItem; subjects: Subject; chapters: Chapter; questions: Question; formulas: Formula; studies: Study; goals: Goal; milestones: Milestone; moves: Move; sleeps: Sleep; care: Care; careLogs: CareLog; books: Book; quotes: Quote; bookLogs: BookLog
+  water: Water; folders: Folder; cards: Card; stickers: Sticker; photos: Photo; settings: Settings; notes: Note; monthGoals: MonthGoal; periods: Period; quran: Quran; readings: Reading; ramadan: RamadanYear; ramadanDays: RamadanDay; ramadanItems: RamadanItem; subjects: Subject; chapters: Chapter; questions: Question; formulas: Formula; studies: Study; goals: Goal; milestones: Milestone; moves: Move; sleeps: Sleep; care: Care; careLogs: CareLog; books: Book; quotes: Quote; bookLogs: BookLog; letters: Letter; wins: Win; albums: Album; memories: Memory; scraps: Scrap; scrapItems: ScrapItem
 }
 type T = keyof Tables
-const names: T[] = ['tasks', 'blocks', 'events', 'priorities', 'habits', 'habitLogs', 'prayers', 'water', 'folders', 'cards', 'stickers', 'photos', 'settings', 'notes', 'monthGoals', 'periods', 'quran', 'readings', 'ramadan', 'ramadanDays', 'ramadanItems', 'subjects', 'chapters', 'questions', 'formulas', 'studies', 'goals', 'milestones', 'moves', 'sleeps', 'care', 'careLogs', 'books', 'quotes', 'bookLogs']
+const names: T[] = ['tasks', 'blocks', 'events', 'priorities', 'habits', 'habitLogs', 'prayers', 'water', 'folders', 'cards', 'stickers', 'photos', 'settings', 'notes', 'monthGoals', 'periods', 'quran', 'readings', 'ramadan', 'ramadanDays', 'ramadanItems', 'subjects', 'chapters', 'questions', 'formulas', 'studies', 'goals', 'milestones', 'moves', 'sleeps', 'care', 'careLogs', 'books', 'quotes', 'bookLogs', 'letters', 'wins', 'albums', 'memories', 'scraps', 'scrapItems']
 
 const mem = Object.fromEntries(names.map(n => [n, new Map()])) as { [K in T]: Map<string, Tables[K]> }
 const snap = Object.fromEntries(names.map(n => [n, []])) as unknown as { [K in T]: Tables[K][] }

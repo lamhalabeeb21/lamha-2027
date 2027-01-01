@@ -12,11 +12,16 @@ import { WellnessPage } from './Wellness'
 import { FaithPage } from './Faith'
 import { RamadanPage } from './Ramadan'
 import { useRamadan } from './faith'
+import { FuturePage, LetterPage } from './Future'
+import { WinsPage } from './Wins'
+import { AlbumPage, CollagePage, MemoryPage } from './Memory'
 import { FolderPage } from './FolderPage'
 import { CalendarPage, DayPage, WeekPage } from './Plan'
 import * as P from './icons'
 import { FormHost, Icon, Toast, useBlob } from './ui'
 
+/** Which folder each inner page belongs to. */
+const HOME: Record<string, string> = { subject: 'academics', chapter: 'academics', book: 'reading', letter: 'future', album: 'memory', collage: 'memory' }
 const useHash = () => { const [h, s] = useState(() => location.hash.slice(1)); useEffect(() => { const f = () => { s(location.hash.slice(1)); scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, []); return h }
 
 export function App({ account }: { account?: React.ReactNode }) {
@@ -30,9 +35,9 @@ export function App({ account }: { account?: React.ReactNode }) {
   const edit = () => { location.hash = ''; setSheet(''); select(''); setTimeout(() => setEditing(e => !e)) }
   const today = key(new Date())
   const [, page, day] = /^(plan|week|calendar|ramadan)(?:-(\d{4}-\d{2}-\d{2}|\d{4}))?$/.exec(hash) ?? []
-  const [, study, sid] = /^(subject|chapter|book)-([a-z0-9]+)$/i.exec(hash) ?? []
+  const [, study, sid] = /^(subject|chapter|book|letter|album|collage)-([a-z0-9]+)$/i.exec(hash) ?? []
   const NAV = [['', 'Today', 'House'], ['plan', 'Daily plan', 'Notebook'], ['week', 'Week', 'Columns'], ['calendar', 'Calendar', 'CalendarBlank']] as const
-  const Folders = () => <><ul>{list.map(f => <li key={f.id}><a href={'#' + f.id} aria-current={folder?.id === f.id || (study && f.id === (study === 'book' ? 'reading' : 'academics')) ? 'page' : undefined} style={{ '--deep': f.deep, '--mid': f.mid, '--pale': f.pale } as any} title={f.name}><i><Icon name={f.icon} size={20} /></i><span>{f.name}</span></a></li>)}</ul>
+  const Folders = () => <><ul>{list.map(f => <li key={f.id}><a href={'#' + f.id} aria-current={folder?.id === f.id || (study && f.id === HOME[study]) ? 'page' : undefined} style={{ '--deep': f.deep, '--mid': f.mid, '--pale': f.pale } as any} title={f.name}><i><Icon name={f.icon} size={20} /></i><span>{f.name}</span></a></li>)}</ul>
     <button className="text newf" title="New folder" onClick={() => editFolder(undefined, id => { location.hash = id })}><P.FolderPlus /> <span>New folder</span></button></>
   return <div className={`app paper-${s.paper}${s.collapsed || (editing && !folder && !page && !study) ? ' slim' : ''}${editing && !folder ? ' customising' : ''}`} style={{ '--serif': serif + ",Georgia,serif", '--sans': sans + ',system-ui,sans-serif', '--accent': s.accent, '--on-accent': inkFor(s.accent), '--paper': paper?.[1] ?? '#FBF6EC', ...(s.paper === 'own' && img ? { '--own': `linear-gradient(#FBF6ECB8,#FBF6ECB8),url("${img}")` } : {}) } as CSSProperties}>
     <nav className="side" aria-label="Main">
@@ -42,7 +47,7 @@ export function App({ account }: { account?: React.ReactNode }) {
       <div className="end"><button className="text" title="Customise" aria-pressed={editing} onClick={edit}><P.PaintBrush /> <span>{editing ? 'Finish customising' : 'Customise'}</span></button>{account}</div>
     </nav>
     <button className={'status ' + status} role="status" disabled={status !== 'error'} onClick={retry}><i />{status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : status === 'waiting' ? 'Saved here, offline' : 'Unable to save. Try again'}</button>
-    {study === 'subject' ? <SubjectPage key={sid} id={sid} today={today} /> : study === 'chapter' ? <ChapterPage key={sid} id={sid} today={today} /> : study === 'book' ? <BookPage key={sid} id={sid} today={today} /> : folder?.id === 'reading' ? <ReadingRoom f={folder} today={today} /> : folder?.id === 'growth' ? <GrowthPage f={folder} today={today} /> : folder?.id === 'wellness' ? <WellnessPage f={folder} today={today} /> : folder?.id === 'academics' ? <Academics f={folder} today={today} /> : folder?.id === 'faith' ? <FaithPage f={folder} today={today} /> : page === 'ramadan' ? <RamadanPage key={day} today={today} year={day} /> : folder ? <FolderPage key={folder.id} f={folder} /> : page === 'plan' ? <DayPage today={today} date={day ?? today} /> : page === 'week' ? <WeekPage today={today} date={day ?? today} /> : page === 'calendar' ? <CalendarPage today={today} date={day} /> : <Home {...{ editing, selected, select }} />}
+    {study === 'subject' ? <SubjectPage key={sid} id={sid} today={today} /> : study === 'chapter' ? <ChapterPage key={sid} id={sid} today={today} /> : study === 'book' ? <BookPage key={sid} id={sid} today={today} /> : study === 'letter' ? <LetterPage key={sid} id={sid} today={today} /> : study === 'album' ? <AlbumPage key={sid} id={sid} /> : study === 'collage' ? <CollagePage key={sid} id={sid} /> : folder?.id === 'future' ? <FuturePage f={folder} today={today} /> : folder?.id === 'wins' ? <WinsPage f={folder} today={today} /> : folder?.id === 'memory' ? <MemoryPage f={folder} /> : folder?.id === 'reading' ? <ReadingRoom f={folder} today={today} /> : folder?.id === 'growth' ? <GrowthPage f={folder} today={today} /> : folder?.id === 'wellness' ? <WellnessPage f={folder} today={today} /> : folder?.id === 'academics' ? <Academics f={folder} today={today} /> : folder?.id === 'faith' ? <FaithPage f={folder} today={today} /> : page === 'ramadan' ? <RamadanPage key={day} today={today} year={day} /> : folder ? <FolderPage key={folder.id} f={folder} /> : page === 'plan' ? <DayPage today={today} date={day ?? today} /> : page === 'week' ? <WeekPage today={today} date={day ?? today} /> : page === 'calendar' ? <CalendarPage today={today} date={day} /> : <Home {...{ editing, selected, select }} />}
     {editing && !folder && !page && !study && <Customise {...{ selected, select }} close={() => setEditing(false)} />}
     {sheet && <div className="veil" onClick={() => setSheet('')}><div className="sheet" role="dialog" aria-label={sheet === 'add' ? 'Add' : 'Folders'} onClick={e => e.stopPropagation()}>
       {sheet === 'folders' ? <><h2>Folders</h2>{ramadan && <a className="home ram" href="#ramadan"><i><P.MoonStars size={20} weight="duotone" /></i><span>Ramadan</span></a>}{Folders()}<button className="text newf" onClick={edit}><P.PaintBrush /> <span>Customise the homepage</span></button>{account}</> : <><h2>Add</h2>{([['Task', () => editTask(today)], ['Activity in the timetable', () => editBlock(today, undefined, `${String(Math.min(22, new Date().getHours() + 1)).padStart(2, '0')}:00`)], ['Event, appointment or deadline', () => editEvent(today)]] as const).map(([l, go]) => <button key={l} className="text" onClick={() => { setSheet(''); go() }}><P.Plus /> {l}</button>)}</>}</div></div>}

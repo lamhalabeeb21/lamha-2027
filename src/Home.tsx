@@ -18,6 +18,7 @@ export function Home({ editing, selected, select }: { editing: boolean; selected
   const now = useNow(), today = key(now), s = useSettings(), h = now.getHours(), narrow = useNarrow()
   const tasks = useTable('tasks').filter(t => t.date === today && !t.done), cards = useTable('cards'), stickers = useTable('stickers')
   const resting = useExcused()(today), { now: ramadan } = useRamadan(today)
+  const mail = useTable('letters').filter(l => l.sealed && !l.opened && l.open <= today)
   const m = h * 60 + now.getMinutes()
   const next = useTable('blocks').filter(b => b.date === today && mins(b.end) > m).sort((a, b) => a.start.localeCompare(b.start))[0]
   useTable('events'); useTable('habitLogs'); useTable('priorities')
@@ -44,6 +45,7 @@ export function Home({ editing, selected, select }: { editing: boolean; selected
       <div><h1>{hi},<br />{s.name}!</h1>
         <p className="date">{fmt(today, { weekday: 'long' })}, {fmt(today, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
         <p className="glance">{tasks.length ? `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'} to go` : 'Nothing left on your list'}{next ? <>. {mins(next.start) <= m ? 'Now' : 'Next'}: <button onClick={() => editBlock(today, next)}>{next.title}{mins(next.start) > m && ` at ${nice(next.start)}`}</button></> : '.'}</p>
+        {mail.length > 0 && <p className="glance"><button onClick={() => { location.hash = mail.length === 1 ? 'letter-' + mail[0].id : 'future' }}>{mail.length === 1 ? 'A letter is' : `${mail.length} letters are`} ready to open</button></p>}
         {ramadan && <p className="glance"><button onClick={() => { location.hash = 'ramadan' }}>Ramadan, day {daysBetween(ramadan.start, today) + 1}</button></p>}</div>
       <div className="pane"><Window hour={h + now.getMinutes() / 60} /></div>
       <Stickers rows={stickers.filter(x => x.anchor === 'hero')} {...{ editing, selected, select }} />
