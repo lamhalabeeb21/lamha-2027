@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { key, setClock } from './date'
+import { setClock, useToday } from './date'
 import { retry, setSettings, useSettings, useStatus, useTable } from './db'
 import { FONTS, PAPERS } from './defaults'
 import { editBlock, editEvent, editFolder, editTask } from './forms'
@@ -34,13 +34,15 @@ export function App({ account }: { account?: React.ReactNode }) {
   useEffect(() => { setSheet(''); if (hash) setEditing(false) }, [hash])
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && setSheet(''); addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [])
   const [, serif, sans] = FONTS[s.fonts] ?? FONTS.editorial, paper = PAPERS[s.paper]
+  const today = useToday()
   setClock(s.clock)
   const reminders = useTable('reminders'), events = useTable('events'), due = useTable('tasks'), letters = useTable('letters')
   useEffect(startReminders, [])
+  // Pressing + with nothing written puts the cursor in the box.
+  useEffect(() => { const f = (e: Event) => { const i = (e.target as HTMLElement).matches?.('form.add') && (e.target as HTMLElement).querySelector('input'); if (i && !i.value.trim()) i.focus() }; document.addEventListener('submit', f, true); return () => document.removeEventListener('submit', f, true) }, [])
   useEffect(planSoon, [reminders, events, due, letters, s.remindEvents, s.remindDue, s.remindLetters, s.remindWords])
-  const ramadan = useRamadan(key(new Date())).now
+  const ramadan = useRamadan(today).now
   const edit = () => { location.hash = ''; setSheet(''); select(''); setTimeout(() => setEditing(e => !e)) }
-  const today = key(new Date())
   const [, page, sub] = /^(plan|week|calendar|ramadan|settings)(?:-(\d{4}-\d{2}-\d{2}|\d{4}|[a-z]+))?$/.exec(hash) ?? []
   const day = /^\d/.test(sub ?? '') ? sub : undefined
   const [, study, sid] = /^(subject|chapter|book|letter|album|collage)-([a-z0-9]+)$/i.exec(hash) ?? []

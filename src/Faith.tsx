@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addDays, daysBetween, fmt, key, parse, week, weekStart } from './date'
+import { addDays, daysBetween, fmt, key, parse, week, weekStart, useFollow } from './date'
 import { put, setSettings, useSettings, useTable, type Folder } from './db'
 import { PRAYERS } from './defaults'
 import { covers, hijri, hijriText, SURAHS, tally, useExcused, useQuran, useRamadan } from './faith'
@@ -23,7 +23,7 @@ export const Rosette = ({ done, rest }: { done: string[]; rest?: boolean }) => <
 
 export function FaithPage({ f, today }: { f: Folder; today: string }) {
   const s = useSettings(), rows = useTable('prayers'), map = new Map(rows.map(p => [p.id, p])), excused = useExcused(), shift = s.hijri ?? 0
-  const [date, setDate] = useState(today), [month, setMonth] = useState(today.slice(0, 7) + '-01')
+  const [date, setDate] = useFollow(today), [month, setMonth] = useFollow(today.slice(0, 7) + '-01')
   const ram = useRamadan(today), ink = inkOn(f.deep)
   const mdays = Array.from({ length: new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate() }, (_, i) => addDays(month, i)), lead = daysBetween(weekStart(month, s.firstDay), month)
   const go = (n: number) => { const d = parse(month); d.setMonth(d.getMonth() + n); setMonth(key(d)) }

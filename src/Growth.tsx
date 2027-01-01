@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { addDays, fmt, key, parse, relative, weekStart } from './date'
+import { Fragment, useState } from 'react'
+import { addDays, fmt, key, parse, relative, weekStart, useFollow } from './date'
 import { get, patch, put, uid, useSettings, useTable, type Folder, type Goal } from './db'
 import { nextOrder } from './defaults'
 import { editFolder, editHabit, editMonthGoal, inkOn } from './forms'
@@ -15,7 +15,7 @@ import { Check } from './ui'
 const STATUS = { active: 'In progress', paused: 'Paused', done: 'Completed' }
 export function GrowthPage({ f, today }: { f: Folder; today: string }) {
   const ink = inkOn(f.deep), all = useTable('goals'), ms = useTable('milestones'), months = useTable('monthGoals')
-  const [year, setYear] = useState(today.slice(0, 4)), [cat, setCat] = useState(''), [month, setMonth] = useState(today.slice(0, 7))
+  const [year, setYear] = useFollow(today.slice(0, 4)), [cat, setCat] = useState(''), [month, setMonth] = useFollow(today.slice(0, 7))
   const goals = all.filter(g => g.year === year).sort((a, b) => a.order - b.order), cats = [...new Set(goals.map(g => g.category).filter(Boolean))] as string[], shown = goals.filter(g => !cats.includes(cat) || g.category === cat)
   const mine = months.filter(g => g.month === month).sort((a, b) => a.order - b.order), step = (n: number) => { const d = parse(month + '-01'); d.setMonth(d.getMonth() + n); setMonth(key(d).slice(0, 7)) }
   return <main className="acad plan growth" style={tone(f)}>
@@ -47,7 +47,7 @@ function GoalCard({ g, ms, linked, today, move, first, last }: { g: Goal; ms: im
 /** One habit at a time: the whole year, the last twelve weeks, and its best moments. */
 function HabitStory({ today }: { today: string }) {
   const { firstDay } = useSettings(), habits = [...useTable('habits')].sort((a, b) => a.order - b.order), [id, setId] = useState(''), { has, skip, run, toggle, logged } = useHabitLog(today), i = Math.max(0, habits.findIndex(h => h.id === id)), h = habits[i]
-  const [year, setYear] = useState(today.slice(0, 4))
+  const [year, setYear] = useFollow(today.slice(0, 4)), [openM, setOpenM] = useState(-1)
   if (!h) return <Box id="g-story" title="Habit history" span={12} tab={2}><p className="empty">Your habits will tell their story here.</p><p className="foot"><button className="solid" onClick={() => editHabit()}><P.Plus /> Habit</button></p></Box>
   const rows = Array.from({ length: 12 }, (_, m) => Array.from({ length: new Date(+year, m + 1, 0).getDate() }, (_, d) => key(new Date(+year, m, d + 1)))), past = rows.flat().filter(d => d <= today)
   let best = 0, n = 0; for (const d of past) { if (has(h, d)) best = Math.max(best, ++n); else if (!skip(h, d)) n = 0 }
@@ -59,5 +59,5 @@ function HabitStory({ today }: { today: string }) {
       <h3>Last twelve weeks</h3><div className="cols" role="img" aria-label={`Days done each week: ${weeks.map(w => w[1]).join(', ')}`}>{weeks.map(([w, c]) => <i key={w} title={`Week of ${fmt(w, { day: 'numeric', month: 'short' })}: ${c} ${c === 1 ? 'day' : 'days'}`}><em>{c || ''}</em><u style={{ height: c / 7 * 74 + '%' }} /><small>{fmt(w, { day: 'numeric' })}</small></i>)}</div>
       <p className="foot"><button className="text" onClick={() => editHabit(h)}><P.PencilSimple /> Edit habit</button><span className="step"><button className="icon" aria-label={`Move ${h.name} up the list`} disabled={i === 0} onClick={() => { setId(h.id); swap('habits', habits, i, -1) }}><P.ArrowUp /></button><button className="icon" aria-label={`Move ${h.name} down the list`} disabled={i === habits.length - 1} onClick={() => { setId(h.id); swap('habits', habits, i, 1) }}><P.ArrowDown /></button></span></p></div>
       <div><div className="month"><button className="icon" aria-label="Previous year of this habit" onClick={() => setYear(String(+year - 1))}><P.CaretLeft /></button><strong>{year}</strong><button className="icon" aria-label="Next year of this habit" disabled={year >= today.slice(0, 4)} onClick={() => setYear(String(+year + 1))}><P.CaretRight /></button></div>
-        <div className="ydots">{rows.map((ds, m) => { const c = ds.filter(d => d <= today && has(h, d)).length; return <div key={m}><span>{fmt(ds[0], { month: 'short' })}</span><div>{ds.map(d => <button key={d} tabIndex={-1} disabled={d > today || auto(d)} className={has(h, d) && d <= today ? 'on' : ''} title={`${relative(d, today)}${has(h, d) ? ', done' : ''}`} aria-label={`${h.name}, ${fmt(d, { day: 'numeric', month: 'long' })}${has(h, d) ? ', done' : ''}`} onClick={() => toggle(h, d)} />)}</div><b>{c || ''}</b></div> })}</div></div></div></div></Box>
+        <div className="ydots">{rows.map((ds, m) => { const c = ds.filter(d => d <= today && has(h, d)).length; const shut = ds[0] > today, pad = (new Date(+year, m, 1).getDay() - firstDay + 7) % 7; return <Fragment key={m}><div><button className="mo" disabled={shut} aria-expanded={openM === m} aria-label={`${fmt(ds[0], { month: 'long' })}, ${c} ${c === 1 ? 'day' : 'days'}`} onClick={() => setOpenM(openM === m ? -1 : m)}>{fmt(ds[0], { month: 'short' })}</button><div>{ds.map(d => <button key={d} tabIndex={-1} disabled={d > today || auto(d)} className={has(h, d) && d <= today ? 'on' : ''} title={`${relative(d, today)}${has(h, d) ? ', done' : ''}`} aria-label={`${h.name}, ${fmt(d, { day: 'numeric', month: 'long' })}${has(h, d) ? ', done' : ''}`} onClick={() => toggle(h, d)} />)}</div><b>{c || ''}</b></div>{openM === m && <div className="mbig">{ds.slice(0, 7).map((_, k) => <small key={k}>{new Date(2027, 1, 7 + (firstDay + k) % 7).toLocaleDateString('en-GB', { weekday: 'narrow' })}</small>)}{ds.map((d, k) => <button key={d} style={k ? undefined : { gridColumnStart: pad + 1 }} role="checkbox" aria-checked={has(h, d) && d <= today} disabled={d > today || auto(d)} aria-label={fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })} onClick={() => toggle(h, d)}>{k + 1}</button>)}{ds.some(d => d <= today && auto(d)) && <p className="hint">Some days are ticked by what you logged elsewhere, so they change there.</p>}</div>}</Fragment> })}</div></div></div></div></Box>
 }

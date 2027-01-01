@@ -168,5 +168,7 @@ export const editFolder = (f?: Folder, done?: (id: string) => void) => openForm(
 export const mix = (hex: string, k: number) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + 250 * k).toString(16).padStart(2, '0')).join('')
 /** Readable text colour for any chosen background. */
 export const inkOn = (hex: string) => { const [r, g, b] = [1, 3, 5].map(i => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b > .2 ? '#3B2A25' : '#FFF8EC' }
+/** A block's colour, deepened just enough for its light text to read clearly. */
+export const firm = (hex: string) => { if (inkOn(hex) !== '#FFF8EC') return hex; let c = hex; const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b }; for (let i = 0; i < 12 && .996 / (lum(c) + .05) < 4.6; i++) c = '#' + [1, 3, 5].map(j => Math.round(parseInt(c.slice(j, j + 2), 16) * .97).toString(16).padStart(2, '0')).join(''); return c }
 export const carry = (rows: Task[], to: string) => { rows.forEach(t => patch('tasks', t.id, { date: to })); say(`${rows.length} ${rows.length === 1 ? 'task' : 'tasks'} moved`, () => rows.forEach(t => put('tasks', t, t.sample))) }
 export const tomorrow = (d: string) => addDays(d, 1)

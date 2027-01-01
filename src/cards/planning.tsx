@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { addDays, fmt, hhmm, key, mins, nice, parse, relative, useNow, weekStart } from '../date'
+import { addDays, fmt, hhmm, key, mins, nice, parse, relative, useNow, weekStart, useFollow } from '../date'
 import { patch, put, uid, useSettings, useTable, type Block } from '../db'
 import { nextOrder } from '../defaults'
-import { addTo, carry, editBlock, editEvent, editTask, inkOn, KINDS } from '../forms'
+import { firm, addTo, carry, editBlock, editEvent, editTask, inkOn, KINDS } from '../forms'
 import { Bloom } from '../art'
 import * as P from '../icons'
 import { Check } from '../ui'
@@ -71,7 +71,7 @@ export function Timetable({ today }: { today: string }) {
       {Array.from({ length: 24 }, (_, h) => <button key={h} className="hour" style={{ top: h * H, height: H }} onClick={() => editBlock(today, undefined, hhmm(h * 60))} aria-label={`Add activity at ${nice(hhmm(h * 60))}`}><span>{nice(hhmm(h * 60))}</span></button>)}
       {lanes(rows).map(({ b, lane, of }) => {
         const [s, e] = shift(b, drag?.id === b.id ? drag.by : 0), h = (e - s) / 60 * H
-        return <div key={b.id} className={'block' + (drag?.id === b.id ? ' moving' : '') + (h < 42 ? ' slim' : '')} style={{ top: s / 60 * H + 1, height: Math.max(26, h - 3), left: `calc(62px + (100% - 66px) * ${lane / of})`, width: `calc((100% - 66px) / ${of} - 3px)`, background: b.color, color: inkOn(b.color) }}>
+        return <div key={b.id} className={'block' + (drag?.id === b.id ? ' moving' : '') + (h < 42 ? ' slim' : '')} style={{ top: s / 60 * H + 1, height: Math.max(26, h - 3), left: `calc(62px + (100% - 66px) * ${lane / of})`, width: `calc((100% - 66px) / ${of} - 3px)`, background: firm(b.color), color: inkOn(b.color) }}>
           <button className="body" onClick={() => editBlock(today, b)}><b>{b.title}</b><small>{nice(hhmm(s))} to {nice(hhmm(e))}</small></button>
           <button className="grip" aria-label={`Move ${b.title}. Use up and down arrow keys.`}
             onKeyDown={k => { if (k.key === 'ArrowUp' || k.key === 'ArrowDown') { k.preventDefault(); move(b, k.key === 'ArrowUp' ? -15 : 15) } }}
@@ -88,7 +88,7 @@ export function Timetable({ today }: { today: string }) {
 
 export function Calendar({ today }: { today: string }) {
   const first = useSettings().firstDay, events = useTable('events'), tasks = useTable('tasks')
-  const [month, setMonth] = useState(today.slice(0, 7) + '-01'), [sel, setSel] = useState(today)
+  const [month, setMonth] = useFollow(today.slice(0, 7) + '-01'), [sel, setSel] = useFollow(today)
   useEffect(() => { setSel(today); setMonth(today.slice(0, 7) + '-01') }, [today])
   const go = (n: number) => { const d = parse(month); d.setMonth(d.getMonth() + n); setMonth(key(d)) }
   const s = weekStart(month, first), days = Array.from({ length: 42 }, (_, i) => addDays(s, i)).filter((_, i, a) => i < 35 || a[35].slice(0, 7) === month.slice(0, 7))

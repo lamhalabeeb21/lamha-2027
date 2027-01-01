@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import { daysBetween, fmt } from './date'
+import { daysBetween, fmt, useFollow } from './date'
 import { patch, setSettings, useSettings, useTable, type Book, type Folder } from './db'
 import { editFolder, inkOn } from './forms'
 import { editBook, editQuote, num, SHELVES, shelve, toPage } from './lifeForms'
@@ -49,7 +49,7 @@ export function ReadingRoom({ f, today }: { f: Folder; today: string }) {
 }
 
 function Challenge({ books, today }: { books: Book[]; today: string }) {
-  const goals = useSettings().bookGoals ?? {}, [year, setYear] = useState(today.slice(0, 4)), goal = goals[year] ?? 50, done = books.filter(b => b.shelf === 'done' && b.finish?.startsWith(year)).sort((a, b) => a.finish!.localeCompare(b.finish!)), left = Math.max(0, goal - done.length), [m, setM] = useState(-1), undated = books.filter(b => b.shelf === 'done' && !b.finish).length
+  const goals = useSettings().bookGoals ?? {}, [year, setYear] = useFollow(today.slice(0, 4)), goal = goals[year] ?? 50, done = books.filter(b => b.shelf === 'done' && b.finish?.startsWith(year)).sort((a, b) => a.finish!.localeCompare(b.finish!)), left = Math.max(0, goal - done.length), [m, setM] = useState(-1), undated = books.filter(b => b.shelf === 'done' && !b.finish).length
   const per = Array.from({ length: 12 }, (_, i) => done.filter(b => +b.finish!.slice(5, 7) === i + 1)), top = Math.max(4, ...per.map(x => x.length)), pages = (bs: Book[]) => bs.reduce((n, b) => n + (b.pages ?? 0), 0), shown = m < 0 ? done : per[m], monthsLeft = daysBetween(today, year + '-12-31') / 30.4, rated = done.filter(b => b.rating)
   const edit = () => openForm({ title: `Reading goal for ${year}`, save: 'Save goal', values: { n: goal }, fields: [{ name: 'n', label: 'Books I would like to read', type: 'number', required: true, max: 1000 }], onSave: v => { const n = Math.round(+v.n); if (!(n > 0 && n <= 1000)) return 'Please choose between 1 and 1000 books.'; setSettings({ bookGoals: { ...goals, [year]: n } }) } })
   return <><Box id="b-goal" title={`${goal} books in ${year}`} span={12} tab={2}><div className="mover"><button className="icon" aria-label="Previous reading year" onClick={() => { setYear(String(+year - 1)); setM(-1) }}><P.CaretLeft /></button><button className="icon" aria-label="Next reading year" onClick={() => { setYear(String(+year + 1)); setM(-1) }}><P.CaretRight /></button></div>

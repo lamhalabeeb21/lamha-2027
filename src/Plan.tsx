@@ -4,7 +4,7 @@ import { get, patch, put, useSettings, useTable } from './db'
 import { Agenda, Priorities, Timetable, Todo } from './cards/planning'
 import { Affirmation, HabitDay, PrayerCard, WaterCard } from './cards/rituals'
 import { useExcused } from './faith'
-import { addTo, editBlock, editEvent, editMonthGoal, editTask, inkOn, KINDS } from './forms'
+import { firm, addTo, editBlock, editEvent, editMonthGoal, editTask, inkOn, KINDS } from './forms'
 import { Foot, usePlace } from './layout'
 import * as P from './icons'
 import { Check } from './ui'
@@ -63,7 +63,7 @@ export function WeekPage({ today, date }: { today: string; date: string }) {
         <header style={{ background: TINTS[i] }}><button onClick={() => to('plan-' + d)} title="Open this day"><b>{parse(d).getDate()}</b><span>{fmt(d, { weekday: 'long' })}</span></button><button className="icon" aria-label={`Add to ${fmt(d, { weekday: 'long' })}`} onClick={() => addTo(d)}><P.Plus /></button></header>
         {ev.map(e => <button key={e.id} className="ev" onClick={() => editEvent(d, e)}><b>{e.title}</b><small>{[KINDS[e.kind], e.time && nice(e.time)].filter(Boolean).join(', ')}</small></button>)}
         {due.map(x => <button key={x.id} className="ev" onClick={() => editTask(d, x)}><b>{x.title}</b><small>Task due</small></button>)}
-        {bl.map(x => <button key={x.id} className="bl" style={{ background: x.color, color: inkOn(x.color) }} onClick={() => editBlock(d, x)}><b>{x.title}</b><small>{nice(x.start)} to {nice(x.end)}</small></button>)}
+        {bl.map(x => <button key={x.id} className="bl" style={{ background: firm(x.color), color: inkOn(x.color) }} onClick={() => editBlock(d, x)}><b>{x.title}</b><small>{nice(x.start)} to {nice(x.end)}</small></button>)}
         {t.map(x => <div key={x.id} className={'tk' + (x.done ? ' done' : '')}><Check on={x.done} label={x.title} onClick={() => patch('tasks', x.id, { done: !x.done })} /><button className="row" aria-label={`Edit ${x.title}`} onClick={() => editTask(d, x)}><span>{x.title}</span></button></div>)}
         {!ev.length && !bl.length && !t.length && !due.length && <p className="empty">Free</p>}
       </section> })}</div>

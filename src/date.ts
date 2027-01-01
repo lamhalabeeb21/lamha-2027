@@ -31,3 +31,19 @@ export function useNow() {
   }, [])
   return now
 }
+/** Today's date, moving on by itself at midnight while the page stays open. */
+export function useToday() {
+  const [d, set] = useState(() => key(new Date()))
+  useEffect(() => {
+    const tick = () => set(key(new Date())), i = setInterval(tick, 5000)
+    document.addEventListener('visibilitychange', tick); addEventListener('focus', tick)
+    return () => { clearInterval(i); document.removeEventListener('visibilitychange', tick); removeEventListener('focus', tick) }
+  }, [])
+  return d
+}
+/** A chosen day, month or year that follows the calendar until she picks another one. */
+export function useFollow(now: string) {
+  const [v, set] = useState(now), [was, setWas] = useState(now)
+  if (was !== now) { setWas(now); if (v === was) set(now) }
+  return [v === was && was !== now ? now : v, set] as const
+}
