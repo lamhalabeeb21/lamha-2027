@@ -39,7 +39,7 @@ export const PAPERS: Record<string, [string, string]> = {
 export const WALLS = ['#EBCFC2', '#E9D9BC', '#D3DACB', '#CCD6DE', '#DCCFDF', '#6A2433', '#2F4A48', '#3B2A25']
 export const ACCENTS = ['#7A2536', '#A04E3A', '#8A5E14', '#56683F', '#33566B', '#5F4A70']
 
-export function seed() {
+export function seed(examples: boolean) {
   const s = get('settings', 'app')
   if (s?.seeded) return
   const today = key(new Date())
@@ -51,6 +51,7 @@ export function seed() {
   put('stickers', { id: uid(), art: 'flower', anchor: 'priorities', x: 92, y: 88, size: 92, rot: 18 })
   put('stickers', { id: uid(), art: 'seal', anchor: 'upcoming', x: 88, y: 5, size: 66, rot: -10 })
   put('stickers', { id: uid(), art: 'butterfly', anchor: 'calendar', x: 93, y: 3, size: 64, rot: 14 })
+  if (!examples) return
   // Example entries: flagged so one button removes them all.
   const t = (title: string, priority: any, done: boolean, order: number, deadline?: string) => put('tasks', { id: uid(), title, priority, done, order, date: today, deadline }, true)
   t('Set up my subject folders', 'high', true, 0)

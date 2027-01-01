@@ -11,7 +11,7 @@ import { FormHost, Icon, Toast, useBlob } from './ui'
 
 const useHash = () => { const [h, s] = useState(() => location.hash.slice(1)); useEffect(() => { const f = () => { s(location.hash.slice(1)); scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, []); return h }
 
-export function App() {
+export function App({ account }: { account?: React.ReactNode }) {
   const s = useSettings(), status = useStatus(), hash = useHash(), all = useTable('folders'), img = useBlob(s.paperImage)
   const list = all.filter(f => !f.removed).sort((a, b) => a.order - b.order), folder = list.find(f => f.id === hash)
   const [editing, setEditing] = useState(false), [selected, select] = useState(''), [sheet, setSheet] = useState<'' | 'folders' | 'add'>('')
@@ -27,13 +27,13 @@ export function App() {
       <div className="brand"><a href="#" onClick={e => { e.preventDefault(); location.hash = '' }}>LAMHA <span>2027</span></a><button className="icon" aria-label={s.collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setSettings({ collapsed: !s.collapsed })}><P.SidebarSimple /></button></div>
       <a className="home" href="#" title="Today" onClick={e => { e.preventDefault(); location.hash = '' }} aria-current={folder ? undefined : 'page'}><i><P.House size={20} weight="duotone" /></i><span>Today</span></a>
       {Folders()}
-      <div className="end"><button className="text" title="Customise" aria-pressed={editing} onClick={edit}><P.PaintBrush /> <span>{editing ? 'Finish customising' : 'Customise'}</span></button></div>
+      <div className="end"><button className="text" title="Customise" aria-pressed={editing} onClick={edit}><P.PaintBrush /> <span>{editing ? 'Finish customising' : 'Customise'}</span></button>{account}</div>
     </nav>
-    <button className={'status ' + status} role="status" disabled={status !== 'error'} onClick={retry}><i />{status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : 'Unable to save. Try again'}</button>
+    <button className={'status ' + status} role="status" disabled={status !== 'error'} onClick={retry}><i />{status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : status === 'waiting' ? 'Saved here, offline' : 'Unable to save. Try again'}</button>
     {folder ? <FolderPage key={folder.id} f={folder} /> : <Home {...{ editing, selected, select }} />}
     {editing && !folder && <Customise {...{ selected, select }} close={() => setEditing(false)} />}
     {sheet && <div className="veil" onClick={() => setSheet('')}><div className="sheet" role="dialog" aria-label={sheet === 'add' ? 'Add' : 'Folders'} onClick={e => e.stopPropagation()}>
-      {sheet === 'folders' ? <><h2>Folders</h2>{Folders()}</> : <><h2>Add</h2>{([['Task', () => editTask(today)], ['Activity in the timetable', () => editBlock(today, undefined, `${String(Math.min(22, new Date().getHours() + 1)).padStart(2, '0')}:00`)], ['Event, appointment or deadline', () => editEvent(today)]] as const).map(([l, go]) => <button key={l} className="text" onClick={() => { setSheet(''); go() }}><P.Plus /> {l}</button>)}</>}</div></div>}
+      {sheet === 'folders' ? <><h2>Folders</h2>{Folders()}{account}</> : <><h2>Add</h2>{([['Task', () => editTask(today)], ['Activity in the timetable', () => editBlock(today, undefined, `${String(Math.min(22, new Date().getHours() + 1)).padStart(2, '0')}:00`)], ['Event, appointment or deadline', () => editEvent(today)]] as const).map(([l, go]) => <button key={l} className="text" onClick={() => { setSheet(''); go() }}><P.Plus /> {l}</button>)}</>}</div></div>}
     {!editing && <nav className="tabs" aria-label="Quick">
       <button aria-current={!folder && !sheet ? 'page' : undefined} onClick={() => { location.hash = ''; setSheet(''); scrollTo(0, 0) }}><P.House />Today</button>
       <button aria-pressed={sheet === 'folders'} onClick={() => setSheet(sheet === 'folders' ? '' : 'folders')}><P.Folder />Folders</button>

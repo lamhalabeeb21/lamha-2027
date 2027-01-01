@@ -1,5 +1,5 @@
 // Every record is one row in one table, written to this device first.
-// Step 2 adds cloud syncing behind put/remove; the screens do not change.
+// sync.ts then sends changes to the cloud and brings other devices' changes in.
 import { useSyncExternalStore } from 'react'
 
 type Base = { id: string; sample?: boolean; updatedAt?: number }
@@ -25,78 +25,122 @@ const names: T[] = ['tasks', 'blocks', 'events', 'priorities', 'habits', 'habitL
 
 const mem = Object.fromEntries(names.map(n => [n, new Map()])) as { [K in T]: Map<string, Tables[K]> }
 const snap = Object.fromEntries(names.map(n => [n, []])) as unknown as { [K in T]: Tables[K][] }
-export type Status = 'saved' | 'saving' | 'error'
-let status: Status = 'saved'
-let pending = 0
+export type Status = 'saved' | 'saving' | 'waiting' | 'error'
 const subs = new Set<() => void>()
 const emit = () => subs.forEach(f => f())
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 
 let db: IDBDatabase | null = null
+let dbName = 'lamha-2027', cloud = false, writing = 0, sync: 'ok' | 'offline' | 'error' = 'ok'
+let channel: BroadcastChannel | null = null
+let onDirty = () => {}
+const failed = new Map<string, [T, string]>()
+/** Edits this device has not finished sending, by table/id. */
+const dirty = new Map<string, number>()
+const k = (t: string, id: string) => t + '/' + id
+
 function open() {
   return new Promise<IDBDatabase>((ok, no) => {
-    const r = indexedDB.open('lamha-2027', 1)
-    r.onupgradeneeded = () => r.result.createObjectStore('rows')
-    r.onsuccess = () => ok(r.result)
+    const r = indexedDB.open(dbName, 2)
+    r.onupgradeneeded = () => { for (const s of ['rows', 'outbox', 'meta']) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s) }
+    r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); ok(r.result) }
     r.onerror = () => no(r.error)
     r.onblocked = () => no(new Error('blocked'))
   })
 }
-const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('lamha')
+const done = (tx: IDBTransaction) => new Promise<void>((ok, no) => { tx.oncomplete = () => ok(); tx.onerror = tx.onabort = () => no(tx.error) })
+const ask = <R>(r: IDBRequest<R>) => new Promise<R>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
 const refresh = (t: T) => { (snap as any)[t] = [...mem[t].values()] }
+const show = (t: T, id: string, row: any) => { row ? (mem[t] as Map<string, any>).set(id, row) : mem[t].delete(id) }
 
-export async function load() {
+/** Opens this device's copy. With a user id, changes are also queued for the cloud. */
+export async function load(user?: string) {
+  cloud = !!user
+  dbName = user ? 'lamha-' + user : 'lamha-2027'
+  names.forEach(n => mem[n].clear()); dirty.clear(); failed.clear(); sync = 'ok'
   try {
     db = await open()
-    await new Promise<void>((ok, no) => {
-      const c = db!.transaction('rows').objectStore('rows').openCursor()
-      c.onsuccess = () => {
-        const cur = c.result
-        if (!cur) return ok()
-        const [t, id] = cur.key as [T, string]
-        if (mem[t]) (mem[t] as Map<string, any>).set(id, cur.value)
-        cur.continue()
-      }
-      c.onerror = () => no(c.error)
-    })
-  } catch { status = 'error' }
+    const s = db.transaction(['rows', 'outbox'])
+    const [keys, rows, out] = await Promise.all([ask(s.objectStore('rows').getAllKeys()), ask(s.objectStore('rows').getAll()), ask(s.objectStore('outbox').getAll())])
+    keys.forEach((key, i) => { const [t, id] = key as [T, string]; if (mem[t]) show(t, id, rows[i]) })
+    ;(out as Out[]).forEach(o => dirty.set(k(o.t, o.id), o.at))
+  } catch { db = null; failed.set('open', ['settings', 'app']) }
   names.forEach(refresh)
   // Two tabs open at once stay in step.
+  channel?.close()
+  channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(dbName)
   if (channel) channel.onmessage = e => {
-    const { t, id, row } = e.data as { t: T; id: string; row: any }
-    row ? (mem[t] as Map<string, any>).set(id, row) : mem[t].delete(id)
-    refresh(t); emit()
+    const { t, id, row, at, sent, gone } = e.data as { t: T; id: string; row: any; at?: number; sent?: boolean; gone?: boolean }
+    if (gone) { location.reload(); return }
+    if (sent) { if (dirty.get(k(t, id)) === at) dirty.delete(k(t, id)); emit(); return }
+    if (!at && dirty.has(k(t, id))) return
+    show(t, id, row); if (at) dirty.set(k(t, id), at); refresh(t); emit()
   }
   emit()
 }
 
-const failed = new Map<string, [T, string]>()
+type Out = { t: T; id: string; at: number }
+let last = 0
 function write(t: T, id: string) {
-  const row = mem[t].get(id)
+  const row = mem[t].get(id), at = last = Math.max(Date.now(), last + 1)
   refresh(t)
-  pending++; status = 'saving'; emit()
+  if (cloud) dirty.set(k(t, id), at)
+  writing++; emit()
   const end = (good: boolean) => {
-    pending--
-    const k = t + '/' + id
-    good ? failed.delete(k) : failed.set(k, [t, id])
-    if (good) { try { channel?.postMessage({ t, id, row }) } catch { /* other tabs catch up on reload */ } }
-    if (!pending) { status = failed.size ? 'error' : 'saved'; emit() }
+    writing--
+    good ? failed.delete(k(t, id)) : failed.set(k(t, id), [t, id])
+    if (good) { try { channel?.postMessage({ t, id, row, at: cloud ? at : undefined }) } catch { /* other tabs catch up on reload */ } if (cloud) onDirty() }
+    emit()
   }
   if (!db) { end(false); return }
   try {
-    const tx = db.transaction('rows', 'readwrite')
-    const s = tx.objectStore('rows')
+    // The change and its place in the sending queue are saved together or not at all.
+    const tx = db.transaction(['rows', 'outbox'], 'readwrite'), s = tx.objectStore('rows')
     row ? s.put(row, [t, id]) : s.delete([t, id])
-    let ended = false
-    const once = (g: boolean) => { if (!ended) { ended = true; end(g) } }
-    tx.oncomplete = () => once(true)
-    tx.onerror = tx.onabort = () => once(false)
+    if (cloud) tx.objectStore('outbox').put({ t, id, at } satisfies Out, [t, id])
+    done(tx).then(() => end(true), () => end(false))
   } catch { end(false) }
 }
 export async function retry() {
-  if (!db) try { db = await open() } catch { return }
+  if (!db) try { db = await open(); failed.delete('open') } catch { return }
   ;[...failed.values()].forEach(([t, id]) => write(t, id))
+  onDirty()
 }
+
+/* ---------- used only by sync.ts ---------- */
+export const onChange = (f: () => void) => { onDirty = f }
+export const setSync = (s: typeof sync) => { sync = s; emit() }
+export const unsent = () => dirty.size
+export const queue = async () => db ? await ask(db.transaction('outbox').objectStore('outbox').getAll()) as Out[] : []
+export const rowNow = async (t: T, id: string) => db ? await ask(db.transaction('rows').objectStore('rows').get([t, id])) : undefined
+export async function sent(list: Out[]) {
+  if (!db) return
+  const tx = db.transaction('outbox', 'readwrite'), s = tx.objectStore('outbox')
+  for (const o of list) { const r = s.get([o.t, o.id]); r.onsuccess = () => { if (r.result?.at === o.at) s.delete([o.t, o.id]) } } // edited again meanwhile: stays queued
+  await done(tx)
+  for (const o of list) { if (dirty.get(k(o.t, o.id)) === o.at) dirty.delete(k(o.t, o.id)); channel?.postMessage({ ...o, sent: true }) }
+  emit()
+}
+export const cursor = async () => db ? (await ask(db.transaction('meta').objectStore('meta').get('cursor')) as number | undefined) ?? 0 : 0
+/** Takes in changes from the cloud, never over an edit still waiting to be sent. */
+export async function receive(rows: { tbl: string; id: string; row: any }[], to: number) {
+  if (!db) return
+  const tx = db.transaction(['rows', 'outbox', 'meta'], 'readwrite'), s = tx.objectStore('rows'), o = tx.objectStore('outbox')
+  const ok: typeof rows = []
+  for (const r of rows) { const q = o.get([r.tbl, r.id]); q.onsuccess = () => { if (q.result) return; ok.push(r); r.row ? s.put(r.row, [r.tbl, r.id]) : s.delete([r.tbl, r.id]) } }
+  tx.objectStore('meta').put(to, 'cursor')
+  await done(tx)
+  const seen = new Set<T>()
+  for (const { tbl, id, row } of ok) { const t = tbl as T; if (!mem[t] || dirty.has(k(t, id))) continue; show(t, id, row); seen.add(t); channel?.postMessage({ t, id, row }) }
+  if (seen.size) { seen.forEach(refresh); emit() }
+}
+/** Removes this device's copy when signing out. */
+export async function wipe() {
+  channel?.postMessage({ gone: true }); channel?.close(); channel = null
+  db?.close(); db = null; cloud = false
+  await new Promise<void>(r => { const d = indexedDB.deleteDatabase(dbName); d.onsuccess = d.onerror = d.onblocked = () => r() })
+}
+const statusNow = (): Status => failed.size ? 'error' : writing ? 'saving' : !cloud || !dirty.size ? (sync === 'error' ? 'error' : 'saved') : sync === 'offline' ? 'waiting' : sync === 'error' ? 'error' : 'saving'
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 export const get = <K extends T>(t: K, id: string) => mem[t].get(id) as Tables[K] | undefined
@@ -110,7 +154,7 @@ export function patch<K extends T>(t: K, id: string, change: Partial<Tables[K]>)
 }
 export function remove(t: T, id: string) { mem[t].delete(id); write(t, id) }
 export const useTable = <K extends T>(t: K) => useSyncExternalStore(subscribe, () => snap[t]) as Tables[K][]
-export const useStatus = () => useSyncExternalStore(subscribe, () => status)
+export const useStatus = () => useSyncExternalStore(subscribe, statusNow)
 export const useSettings = () => useTable('settings')[0]
 export const setSettings = (c: Partial<Settings>) => patch('settings', 'app', c)
 export const hasSamples = () => names.some(n => (snap[n] as Base[]).some(r => r.sample))
