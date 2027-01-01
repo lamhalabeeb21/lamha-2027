@@ -1,0 +1,71 @@
+import { addDays, key } from './date'
+import { all, get, put, uid, type Folder } from './db'
+
+const f = (id: string, name: string, icon: string, deep: string, mid: string, pale: string, order: number): Folder => ({ id, name, icon, deep, mid, pale, order })
+export const FOLDERS: Folder[] = [
+  f('academics', 'Academics', 'GraduationCap', '#5E1A28', '#B5616A', '#F1DCD6', 0),
+  f('faith', 'Faith', 'MoonStars', '#1F4A4A', '#6F9C95', '#DFEAE3', 1),
+  f('growth', 'Personal Growth', 'Plant', '#8A4327', '#D0875F', '#F7E1D1', 2),
+  f('wellness', 'Wellness', 'Leaf', '#47675A', '#8FB3A3', '#E2EDE5', 3),
+  f('reading', 'Reading Room', 'Books', '#3A2A1E', '#8A6A45', '#EADFCB', 4),
+  f('future', 'Future Me', 'EnvelopeSimple', '#564664', '#A292B4', '#E9E2EE', 5),
+  f('wins', 'Little Wins', 'Medal', '#8A5E14', '#D9A441', '#FAEBCB', 6),
+  f('memory', 'Memory Lane', 'Camera', '#7A4A3F', '#C08F7C', '#F0DFD0', 7),
+]
+export const SUBJECTS = [
+  { name: 'Physics', deep: '#5A0F1C', mid: '#8E1B2A', pale: '#C48A8A' },
+  { name: 'Chemistry', deep: '#6D2135', mid: '#D9A9AE', pale: '#F6E9DF' },
+  { name: 'Mathematics', deep: '#33465F', mid: '#8FA6BD', pale: '#F3EDDF' },
+  { name: 'Computer Science', deep: '#6F7B52', mid: '#A9B79B', pale: '#F7F3E4' },
+  { name: 'English', deep: '#A8636B', mid: '#7A5543', pale: '#F1E4CD' },
+]
+// id, title, width out of 12, place on a phone
+export const CARDS: [string, string, number, number][] = [
+  ['priorities', 'Top three', 5, 0], ['progress', 'Today in bloom', 3, 7], ['collage', 'Pinned up', 4, 8],
+  ['timetable', 'Timetable', 4, 1], ['todo', 'To-do', 4, 2], ['calendar', 'Calendar', 4, 6],
+  ['prayers', 'Prayers', 7, 3], ['water', 'Water', 5, 4],
+  ['habits', 'Habits', 8, 5], ['upcoming', 'Coming up', 4, 9], ['affirmation', 'Affirmation', 12, 10],
+]
+export const PRAYERS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']
+export const FONTS: Record<string, [string, string, string]> = {
+  editorial: ['Cormorant & DM Sans', "'Cormorant Garamond Variable'", "'DM Sans Variable'"],
+  classic: ['Playfair & Jost', "'Playfair Display Variable'", "'Jost Variable'"],
+  soft: ['Lora & Figtree', "'Lora Variable'", "'Figtree Variable'"],
+}
+export const PAPERS: Record<string, [string, string]> = {
+  ivory: ['Ivory', '#FBF6EC'], parchment: ['Parchment', '#F3E9D8'], blush: ['Blush', '#F9ECE6'],
+  sage: ['Sage mist', '#EFF1E6'], lined: ['Ruled', '#FBF6EC'], graph: ['Graph', '#FAF6EE'],
+}
+export const WALLS = ['#EBCFC2', '#E9D9BC', '#D3DACB', '#CCD6DE', '#DCCFDF', '#6A2433', '#2F4A48', '#3B2A25']
+export const ACCENTS = ['#7A2536', '#A04E3A', '#8A5E14', '#56683F', '#33566B', '#5F4A70']
+
+export function seed() {
+  const s = get('settings', 'app')
+  if (s?.seeded) return
+  const today = key(new Date())
+  put('settings', { id: 'app', name: 'Lamha', waterTarget: 8, affirmation: 'I can take my time and still arrive.', fonts: 'editorial', paper: 'ivory', wall: '#EBCFC2', accent: '#7A2536', firstDay: 1, seeded: true })
+  FOLDERS.forEach(x => put('folders', x))
+  CARDS.forEach(([id, , span], order) => put('cards', { id, span, order }))
+  ;['Read Qur’an', 'Read books', 'Study', 'Complete daily prayers', 'Limit unnecessary screen time'].forEach((name, order) =>
+    put('habits', { id: 'h' + order, name, order, kind: order === 3 ? 'prayers' : undefined }))
+  put('stickers', { id: uid(), art: 'flower', anchor: 'priorities', x: 92, y: 88, size: 92, rot: 18 })
+  put('stickers', { id: uid(), art: 'seal', anchor: 'upcoming', x: 88, y: 5, size: 66, rot: -10 })
+  put('stickers', { id: uid(), art: 'butterfly', anchor: 'calendar', x: 93, y: 3, size: 64, rot: 14 })
+  // Example entries: flagged so one button removes them all.
+  const t = (title: string, priority: any, done: boolean, order: number, deadline?: string) => put('tasks', { id: uid(), title, priority, done, order, date: today, deadline }, true)
+  t('Set up my subject folders', 'high', true, 0)
+  t('Physics study session', 'high', false, 1, addDays(today, 2))
+  t('Pack bag for tomorrow', 'medium', false, 2)
+  t('Return library book', 'low', false, 3, addDays(today, 4))
+  ;['Finish one study session', 'Read before bed', 'Call a friend'].forEach((text, slot) => put('priorities', { id: `${today}_${slot}`, date: today, slot, text, done: slot === 0 }, true))
+  ;[['09:00', '10:30', 'Study', '#B5616A'], ['11:00', '12:00', 'Walk outside', '#8FB3A3'], ['16:00', '17:30', 'Physics', '#8E1B2A'], ['20:30', '21:30', 'Reading', '#8A6A45']]
+    .forEach(([start, end, title, color]) => put('blocks', { id: uid(), date: today, start, end, title, color }, true))
+  put('events', { id: uid(), date: addDays(today, 1), time: '15:00', title: 'Coffee with a friend', kind: 'event' }, true)
+  put('events', { id: uid(), date: addDays(today, 5), title: 'Essay due', kind: 'deadline' }, true)
+  put('events', { id: uid(), date: addDays(today, 9), time: '10:30', title: 'Dentist', kind: 'appointment' }, true)
+  for (let i = 1; i < 19; i++) ['h0', 'h1', 'h2', 'h4'].forEach((h, n) => {
+    if ((i * 7 + n * 5) % 4 || i < 3 - n) { const date = addDays(today, -i); put('habitLogs', { id: `${h}_${date}`, habit: h, date }, true) }
+  })
+}
+export const nextOrder = (rows: { order: number }[]) => rows.reduce((m, r) => Math.max(m, r.order), -1) + 1
+export const folders = () => all('folders').filter(x => !x.removed).sort((a, b) => a.order - b.order)

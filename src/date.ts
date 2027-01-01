@@ -1,0 +1,27 @@
+import { useEffect, useState } from 'react'
+const p = (n: number) => String(n).padStart(2, '0')
+// Always the device's local date, never UTC.
+export const key = (d: Date) => `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+export const parse = (k: string) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d) }
+export const addDays = (k: string, n: number) => { const d = parse(k); d.setDate(d.getDate() + n); return key(d) }
+export const fmt = (k: string, o: Intl.DateTimeFormatOptions) => parse(k).toLocaleDateString('en-GB', o)
+export const weekStart = (k: string, first = 1) => addDays(k, -((parse(k).getDay() - first + 7) % 7))
+export const week = (k: string, first = 1) => { const s = weekStart(k, first); return Array.from({ length: 7 }, (_, i) => addDays(s, i)) }
+export const mins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+export const hhmm = (m: number) => `${p(Math.floor(m / 60))}:${p(m % 60)}`
+export const nice = (t: string) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + p(m) : ''} ${h < 12 ? 'am' : 'pm'}` }
+export function relative(k: string, today: string) {
+  if (k === today) return 'Today'
+  if (k === addDays(today, 1)) return 'Tomorrow'
+  return fmt(k, { weekday: 'short', day: 'numeric', month: 'short' })
+}
+export function useNow() {
+  const [now, set] = useState(() => new Date())
+  useEffect(() => {
+    const tick = () => set(new Date())
+    const i = setInterval(tick, 30000)
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearInterval(i); document.removeEventListener('visibilitychange', tick) }
+  }, [])
+  return now
+}
