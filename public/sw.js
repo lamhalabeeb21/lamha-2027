@@ -19,3 +19,17 @@ self.addEventListener('fetch', e => {
   if (r.mode === 'navigate') { e.respondWith(fetch(r).then(x => { e.waitUntil(keep().catch(() => {})); return x }).catch(async () => await caches.match('./') ?? Response.error())); return }
   e.respondWith(caches.match(r).then(x => x ?? fetch(r)))
 })
+
+/* Reminders: the push itself is empty. What to say was left on this device by the planner. */
+self.addEventListener('push', e => e.waitUntil((async () => {
+  const now = Date.now()
+  let due = []
+  try { const r = await (await caches.open('lamha-reminders')).match('./reminders.json'); due = (r ? await r.json() : []).filter(x => x.at <= now + 45e3 && x.at > now - 15 * 60e3) } catch { /* say something general instead */ }
+  const last = due.length ? Math.max(...due.map(x => x.at)) : 0, mine = due.filter(x => x.at === last)
+  await self.registration.showNotification('LAMHA', { body: mine.length ? [...new Set(mine.map(x => x.text))].join('\n') : 'A gentle reminder', icon: './icon-192.png', badge: './icon-192.png', tag: 'lamha-' + (last || now), data: { to: mine[0]?.to ?? '' } })
+})()))
+self.addEventListener('notificationclick', e => {
+  e.notification.close()
+  const url = new URL('./#' + (e.notification.data?.to ?? ''), self.registration.scope).href
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async l => { const c = l[0]; if (!c) return self.clients.openWindow(url); await c.focus(); c.postMessage({ to: e.notification.data?.to ?? '' }) }))
+})

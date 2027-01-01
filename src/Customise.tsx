@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { patch, put, setSettings, uid, useSettings, useTable } from './db'
-import { ACCENTS, CARDS, FONTS, PAPERS, WALLS } from './defaults'
+import { CARDS } from './defaults'
+import { LookFields, Themes } from './LookFields'
 import { STICKERS, StickerArt } from './art'
 import { del, editFolder } from './forms'
 import * as P from './icons'
-import { Icon, readImage, Swatches, Upload } from './ui'
+import { Icon, readImage, Upload } from './ui'
 
 export function Customise({ selected, select, close }: { selected: string; select: (s: string) => void; close: () => void }) {
   const s = useSettings(), cards = useTable('cards'), st = useTable('stickers').find(x => x.id === selected)
@@ -23,12 +24,7 @@ export function Customise({ selected, select, close }: { selected: string; selec
     <div className="seg" role="group" aria-label="What to customise">{([['look', 'Look'], ['stickers', 'Stickers'], ['cards', 'Cards'], ['folders', 'Folders']] as const).map(([k, l]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
     <div className="scroll">
       {tab === 'look' && <>
-        <h3>Wall behind the window</h3><Swatches label="Wall" value={s.wall} options={WALLS} onPick={wall => setSettings({ wall })} />
-        <h3>Accent</h3><Swatches label="Accent" value={s.accent} options={ACCENTS} onPick={accent => setSettings({ accent })} />
-        <h3>Paper</h3><div className="papers">{Object.entries(PAPERS).map(([k, [n, c]]) => <button key={k} aria-pressed={s.paper === k} onClick={() => setSettings({ paper: k })}><i className={'paper-' + k} style={{ backgroundColor: c }} />{n}</button>)}</div>
-        <Upload label={<><P.ImageSquare /> Use my own picture</>} onFiles={async ([f]) => { const b = f && await readImage(f); if (b) setSettings({ paperImage: b, paper: 'own' }) }} />
-        {s.paperImage && <button className="text" onClick={() => setSettings({ paper: s.paper === 'own' ? 'ivory' : 'own' })}>{s.paper === 'own' ? 'Stop using my picture' : 'Use my picture again'}</button>}
-        <h3>Lettering</h3><div className="fonts">{Object.entries(FONTS).map(([k, [n, a]]) => <button key={k} aria-pressed={s.fonts === k} onClick={() => setSettings({ fonts: k })}><b style={{ fontFamily: a + ',serif' }}>Lamha</b>{n}</button>)}</div>
+        <h3>Themes</h3><Themes /><LookFields />
         <h3><label htmlFor="my-name">Name in the greeting</label></h3><input id="my-name" value={s.name} maxLength={24} onChange={e => setSettings({ name: e.target.value })} />
         <h3><label htmlFor="first-day">Week starts on</label></h3><select id="first-day" value={s.firstDay} onChange={e => setSettings({ firstDay: +e.target.value })}><option value={1}>Monday</option><option value={0}>Sunday</option><option value={6}>Saturday</option></select>
       </>}

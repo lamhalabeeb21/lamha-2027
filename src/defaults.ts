@@ -33,6 +33,15 @@ export const PAPERS: Record<string, [string, string]> = {
   ivory: ['Ivory', '#FBF6EC'], parchment: ['Parchment', '#F3E9D8'], blush: ['Blush', '#F9ECE6'],
   sage: ['Sage mist', '#EFF1E6'], lined: ['Ruled', '#FBF6EC'], graph: ['Graph', '#FAF6EE'],
 }
+/** Whole-site colour themes. Two missing tones are mixed from the first. */
+export const THEMES: Record<string, { name: string; wall: string; accent: string; paper: string; folders: Record<string, string[]> }> = {
+  lamha: { name: 'LAMHA', wall: '#EBCFC2', accent: '#7A2536', paper: 'ivory', folders: Object.fromEntries(FOLDERS.map(x => [x.id, [x.deep, x.mid, x.pale]])) },
+  rose: { name: 'Rose garden', wall: '#E9C8CB', accent: '#8C2F4B', paper: 'blush', folders: { academics: ['#7A2340'], faith: ['#5E4A63'], growth: ['#A34F5A'], wellness: ['#5F6F50'], reading: ['#4A2B33'], future: ['#7C5C86'], wins: ['#9A5A30'], memory: ['#8E5560'] } },
+  olive: { name: 'Olive grove', wall: '#D3DACB', accent: '#56683F', paper: 'sage', folders: { academics: ['#3F4F2E'], faith: ['#2F5B53'], growth: ['#8A5A2F'], wellness: ['#587350'], reading: ['#4A3A22'], future: ['#6B6240'], wins: ['#86691B'], memory: ['#7A5A45'] } },
+  sea: { name: 'Sea glass', wall: '#CCD6DE', accent: '#33566B', paper: 'ivory', folders: { academics: ['#24465C'], faith: ['#1F5A5C'], growth: ['#7A6548'], wellness: ['#447570'], reading: ['#2F3542'], future: ['#56628A'], wins: ['#8F6C30'], memory: ['#6E5A66'] } },
+  apricot: { name: 'Apricot tea', wall: '#F0D2B4', accent: '#A04E3A', paper: 'parchment', folders: { academics: ['#8E3B2E'], faith: ['#3F6661'], growth: ['#A85A30'], wellness: ['#5F7553'], reading: ['#5B3A26'], future: ['#84546E'], wins: ['#96660F'], memory: ['#8F5342'] } },
+  midnight: { name: 'Midnight library', wall: '#2E3350', accent: '#5F4A70', paper: 'parchment', folders: { academics: ['#4B1D2B'], faith: ['#1C3B47'], growth: ['#6E3B22'], wellness: ['#39523F'], reading: ['#2B1F1A'], future: ['#3A3158'], wins: ['#6F5014'], memory: ['#5B3A36'] } },
+}
 export const WALLS = ['#EBCFC2', '#E9D9BC', '#D3DACB', '#CCD6DE', '#DCCFDF', '#6A2433', '#2F4A48', '#3B2A25']
 export const ACCENTS = ['#7A2536', '#A04E3A', '#8A5E14', '#56683F', '#33566B', '#5F4A70']
 

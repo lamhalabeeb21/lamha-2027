@@ -8,6 +8,7 @@ import { tone } from './Academics'
 import { Habits, habitTone, useHabitLog } from './cards/rituals'
 import { GrowthArt, Sprig } from './folderArt'
 import { Box } from './Plan'
+import { Foot, Sec } from './layout'
 import * as P from './icons'
 import { Check } from './ui'
 
@@ -19,16 +20,16 @@ export function GrowthPage({ f, today }: { f: Folder; today: string }) {
   const mine = months.filter(g => g.month === month).sort((a, b) => a.order - b.order), step = (n: number) => { const d = parse(month + '-01'); d.setMonth(d.getMonth() + n); setMonth(key(d).slice(0, 7)) }
   return <main className="acad plan growth" style={tone(f)}>
     <header className="shead" style={{ background: f.deep, color: ink }}><GrowthArt /><div><h1>{f.name}</h1><button className="ghost" onClick={() => editFolder(f)}><P.PencilSimple /> Name, icon and colour</button></div></header>
-    <section className="goals"><div className="gtop"><h2>Goals for {year}</h2><span><button className="icon" aria-label="Previous year" onClick={() => setYear(String(+year - 1))}><P.CaretLeft /></button><button className="icon" aria-label="Next year" onClick={() => setYear(String(+year + 1))}><P.CaretRight /></button></span><button className="solid" onClick={() => editGoal(year)}><P.Plus /> Goal</button></div>
+    <Sec id="yearly" title="Yearly goals"><div className="gtop"><h2>Goals for {year}</h2><span><button className="icon" aria-label="Previous year" onClick={() => setYear(String(+year - 1))}><P.CaretLeft /></button><button className="icon" aria-label="Next year" onClick={() => setYear(String(+year + 1))}><P.CaretRight /></button></span><button className="solid" onClick={() => editGoal(year)}><P.Plus /> Goal</button></div>
       {cats.length > 1 && <div className="chips">{['', ...cats].map(c => <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}>{c || 'All'}</button>)}</div>}
       {shown.length ? <div className="garden-goals">{shown.map(g => <GoalCard key={g.id} g={g} today={today} ms={ms.filter(m => m.goal === g.id).sort((a, b) => a.order - b.order)} linked={months.filter(m => m.goal === g.id).sort((a, b) => a.month.localeCompare(b.month))} move={cats.includes(cat) ? undefined : by => swap('goals', goals, goals.indexOf(g), by)} first={goals[0] === g} last={goals.at(-1) === g} />)}</div>
-        : <div className="plot"><Sprig v={6} /><div><p>Plant your first goal.</p><p>It grows as you tick off milestones, and flowers when it is complete.</p></div></div>}</section>
+        : <div className="plot"><Sprig v={6} /><div><p>Plant your first goal.</p><p>It grows as you tick off milestones, and flowers when it is complete.</p></div></div>}</Sec>
     <div className="cards">
       <Box id="g-month" title={fmt(month + '-01', { month: 'long', year: 'numeric' })} span={4} tab={2}><div className="mover"><button className="icon" aria-label="Previous month" onClick={() => step(-1)}><P.CaretLeft /></button><button className="icon" aria-label="Next month" onClick={() => step(1)}><P.CaretRight /></button></div>
         <ul className="tasks">{mine.map(g => { const y = all.find(x => x.id === g.goal); return <li key={g.id} className={g.done ? 'done' : ''}><Check on={g.done} label={g.title} onClick={() => patch('monthGoals', g.id, { done: !get('monthGoals', g.id)!.done })} /><button className="row" aria-label={`Edit ${g.title}`} onClick={() => editMonthGoal(month, g)}><span>{g.title}</span>{y && <small>For {y.title}</small>}</button></li> })}</ul>{!mine.length && <p className="empty">Small steps for this month.</p>}<p className="foot"><button className="text" onClick={() => editMonthGoal(month)}><P.Plus /> Monthly goal</button></p></Box>
       <Box id="habits" title="Habits" span={8} tab={2}><Habits today={today} /></Box>
       <HabitStory today={today} />
-    </div></main>
+    </div><Foot own={f.id} /></main>
 }
 
 function GoalCard({ g, ms, linked, today, move, first, last }: { g: Goal; ms: import('./db').Milestone[]; linked: import('./db').MonthGoal[]; today: string; move?: (by: number) => void; first: boolean; last: boolean }) {

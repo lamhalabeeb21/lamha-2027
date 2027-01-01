@@ -6,6 +6,7 @@ import { covers, hijri, hijriText, SURAHS, tally, useExcused, useQuran, useRamad
 import { addPages, editFolder, editPeriod, editQuran, inkOn } from './forms'
 import { JuzBar, Prayers } from './cards/rituals'
 import { Box } from './Plan'
+import { Foot } from './layout'
 import * as P from './icons'
 import { say } from './ui'
 
@@ -49,7 +50,7 @@ export function FaithPage({ f, today }: { f: Folder; today: string }) {
         <p className="foot"><button className="solid" onClick={() => { location.hash = 'ramadan' }}>{ram.now ? 'Open today' : 'Prepare for it'}</button>{ram.past.length > 0 && <span className="old">{ram.past.map(r => <button key={r.year} className="text" onClick={() => { location.hash = 'ramadan-' + r.year }}>Ramadan {r.year}</button>)}</span>}</p></div>
         <svg viewBox="0 0 200 150" aria-hidden="true"><path d="M120 24a50 50 0 1 0 42 82a42 42 0 1 1-42-82Z" fill="#E2B85C" />{[[40, 30], [170, 30], [60, 110], [186, 70]].map(([x, y]) => <path key={x} d={`M${x} ${y - 8}l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z`} fill="#F3DDA4" />)}</svg></section>
       {hijri(today) && <p className="tip hij"><label htmlFor="hij">If the Hijri date above differs from Saudi Arabia’s announced date, adjust it</label> <select id="hij" value={shift} onChange={e => setSettings({ hijri: +e.target.value })}>{[-2, -1, 0, 1, 2].map(n => <option key={n} value={n}>{n === 0 ? 'No change' : `${n > 0 ? '+' : '−'}${Math.abs(n)} ${Math.abs(n) === 1 ? 'day' : 'days'}`}</option>)}</select></p>}
-    </div></main>
+    </div><Foot own={f.id} /></main>
 }
 
 /** Private. Dates stay hidden until she asks to see them, every time. */

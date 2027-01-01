@@ -4,6 +4,7 @@ import { get, patch, put, remove, uid, useTable, type Folder, type Letter } from
 import { del, editFolder, inkOn } from './forms'
 import { tone } from './Academics'
 import { Envelope, FutureArt } from './keepArt'
+import { Foot, Sec } from './layout'
 import * as P from './icons'
 import { openForm, say } from './ui'
 
@@ -19,11 +20,11 @@ export function FuturePage({ f, today }: { f: Folder; today: string }) {
   const all = [...useTable('letters')].sort((a, b) => a.open.localeCompare(b.open)), drafts = all.filter(l => !l.sealed), sealed = all.filter(l => l.sealed && !l.opened), read = all.filter(l => l.sealed && l.opened).reverse(), end = today.slice(0, 4) + '-12-31', last = end > today ? end : addMonths(end, 12)
   return <main className="acad plan future" style={tone(f)}>
     <header className="shead" style={{ background: f.deep, color: inkOn(f.deep) }}><FutureArt /><div><h1>{f.name}</h1><button className="ghost" onClick={() => editFolder(f)}><P.PencilSimple /> Name, icon and colour</button></div></header>
-    <section className="goals"><h2 className="bigh">Write to myself, for</h2><div className="whens">{([['Next month', addMonths(today, 1)], ['Six months from now', addMonths(today, 6)], [`The end of ${last.slice(0, 4)}`, last]] as const).map(([l, d]) => <button key={l} onClick={() => start(d)}><b>{l}</b><small>{long(d)}</small></button>)}<button onClick={() => pickDate('', start)}><b>Any day I choose</b><small>A birthday, results day, just because</small></button></div></section>
-    {drafts.length > 0 && <section className="goals"><h2 className="bigh">Still writing</h2><div className="whens">{drafts.map(l => <button key={l.id} className="draft" style={{ background: stock(l)[1] }} onClick={() => open('letter-' + l.id)}><b>{l.title || 'Untitled letter'}</b><small>{l.text.trim() ? `${l.text.trim().split(/\s+/).length} words, ` : ''}for {long(l.open)}</small></button>)}</div></section>}
-    <section className="goals"><h2 className="bigh">Waiting to be opened</h2>{sealed.length ? <div className="post">{sealed.map(l => { const ready = l.open <= today; return <button key={l.id} className={ready ? 'ready' : ''} onClick={() => open('letter-' + l.id)}><Envelope c={stock(l)[2]} /><b>{ready ? 'Ready to open' : long(l.open)}</b><small>{ready ? `Written ${long(l.date)}` : wait(l, today)}</small></button> })}</div> : <p className="empty">Sealed letters wait here until their day comes.</p>}</section>
-    <section className="goals"><h2 className="bigh">Letters I have opened</h2>{read.length ? <div className="post">{read.map(l => <button key={l.id} onClick={() => open('letter-' + l.id)}><Envelope c={stock(l)[2]} open /><b>{l.title || 'A letter to me'}</b><small>Written {long(l.date)}</small></button>)}</div> : <p className="empty">One day you will read these again.</p>}</section>
-  </main>
+    <Sec id="write" title="Write to myself"><h2 className="bigh">Write to myself, for</h2><div className="whens">{([['Next month', addMonths(today, 1)], ['Six months from now', addMonths(today, 6)], [`The end of ${last.slice(0, 4)}`, last]] as const).map(([l, d]) => <button key={l} onClick={() => start(d)}><b>{l}</b><small>{long(d)}</small></button>)}<button onClick={() => pickDate('', start)}><b>Any day I choose</b><small>A birthday, results day, just because</small></button></div></Sec>
+    {drafts.length > 0 && <Sec id="drafts" title="Still writing"><h2 className="bigh">Still writing</h2><div className="whens">{drafts.map(l => <button key={l.id} className="draft" style={{ background: stock(l)[1] }} onClick={() => open('letter-' + l.id)}><b>{l.title || 'Untitled letter'}</b><small>{l.text.trim() ? `${l.text.trim().split(/\s+/).length} words, ` : ''}for {long(l.open)}</small></button>)}</div></Sec>}
+    <Sec id="waiting" title="Waiting to be opened"><h2 className="bigh">Waiting to be opened</h2>{sealed.length ? <div className="post">{sealed.map(l => { const ready = l.open <= today; return <button key={l.id} className={ready ? 'ready' : ''} onClick={() => open('letter-' + l.id)}><Envelope c={stock(l)[2]} /><b>{ready ? 'Ready to open' : long(l.open)}</b><small>{ready ? `Written ${long(l.date)}` : wait(l, today)}</small></button> })}</div> : <p className="empty">Sealed letters wait here until their day comes.</p>}</Sec>
+    <Sec id="opened" title="Letters I have opened"><h2 className="bigh">Letters I have opened</h2>{read.length ? <div className="post">{read.map(l => <button key={l.id} onClick={() => open('letter-' + l.id)}><Envelope c={stock(l)[2]} open /><b>{l.title || 'A letter to me'}</b><small>Written {long(l.date)}</small></button>)}</div> : <p className="empty">One day you will read these again.</p>}</Sec>
+  <Foot own={f.id} /></main>
 }
 
 export function LetterPage({ id, today }: { id: string; today: string }) {

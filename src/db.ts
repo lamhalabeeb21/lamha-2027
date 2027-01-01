@@ -47,13 +47,19 @@ export type Memory = Base & { image: Blob; caption: string; date: string; album?
 export type Scrap = Base & { title: string; album?: string; paper: string; order: number }
 /** x and y are the centre, w the width, all as percentages of the page. */
 export type ScrapItem = Base & { page: string; memory?: string; art?: string; image?: Blob; text?: string; color?: string; frame?: string; x: number; y: number; w: number; rot: number; z: number }
-export type Settings = Base & { name: string; waterTarget: number; affirmation: string; fonts: string; paper: string; paperImage?: Blob; wall: string; accent: string; firstDay: number; hijri?: number; bookGoals?: Record<string, number>; bookView?: string; winView?: string; collapsed?: boolean; arranged?: boolean; seeded?: boolean }
+/** `days` are weekday numbers, Sunday 0. `every` repeats through the day, in minutes, until `until`. */
+export type Reminder = Base & { text: string; time: string; days: number[]; every?: string; until?: string; on: boolean; icon?: string; order: number }
+/** A section she adds to a folder. */
+export type Part = Base & { folder: string; kind: 'list' | 'track' | 'gallery' | 'table' | 'text'; title: string; color?: string; order: number; text?: string; count?: 'tick' | 'number'; unit?: string; target?: number; cols?: { id: string; name: string }[] }
+export type PartItem = Base & { part: string; order: number; text?: string; done?: boolean; image?: Blob; date?: string; value?: number; cells?: Record<string, string> }
+export type Layout = { order?: Record<string, number>; span?: Record<string, number>; hidden?: Record<string, string> }
+export type Settings = Base & { theme?: string; clock?: string; layouts?: Record<string, Layout>; backupAt?: number; remindWords?: boolean; remindEvents?: string; remindDue?: string; remindLetters?: boolean; name: string; waterTarget: number; affirmation: string; fonts: string; paper: string; paperImage?: Blob; wall: string; accent: string; firstDay: number; hijri?: number; bookGoals?: Record<string, number>; bookView?: string; winView?: string; collapsed?: boolean; arranged?: boolean; seeded?: boolean }
 export type Tables = {
   tasks: Task; blocks: Block; events: Ev; priorities: Priority; habits: Habit; habitLogs: HabitLog; prayers: Prayer
-  water: Water; folders: Folder; cards: Card; stickers: Sticker; photos: Photo; settings: Settings; notes: Note; monthGoals: MonthGoal; periods: Period; quran: Quran; readings: Reading; ramadan: RamadanYear; ramadanDays: RamadanDay; ramadanItems: RamadanItem; subjects: Subject; chapters: Chapter; questions: Question; formulas: Formula; studies: Study; goals: Goal; milestones: Milestone; moves: Move; sleeps: Sleep; care: Care; careLogs: CareLog; books: Book; quotes: Quote; bookLogs: BookLog; letters: Letter; wins: Win; albums: Album; memories: Memory; scraps: Scrap; scrapItems: ScrapItem
+  water: Water; folders: Folder; cards: Card; stickers: Sticker; photos: Photo; settings: Settings; notes: Note; monthGoals: MonthGoal; periods: Period; quran: Quran; readings: Reading; ramadan: RamadanYear; ramadanDays: RamadanDay; ramadanItems: RamadanItem; subjects: Subject; chapters: Chapter; questions: Question; formulas: Formula; studies: Study; goals: Goal; milestones: Milestone; moves: Move; sleeps: Sleep; care: Care; careLogs: CareLog; books: Book; quotes: Quote; bookLogs: BookLog; letters: Letter; wins: Win; albums: Album; memories: Memory; scraps: Scrap; scrapItems: ScrapItem; reminders: Reminder; parts: Part; partItems: PartItem
 }
 type T = keyof Tables
-const names: T[] = ['tasks', 'blocks', 'events', 'priorities', 'habits', 'habitLogs', 'prayers', 'water', 'folders', 'cards', 'stickers', 'photos', 'settings', 'notes', 'monthGoals', 'periods', 'quran', 'readings', 'ramadan', 'ramadanDays', 'ramadanItems', 'subjects', 'chapters', 'questions', 'formulas', 'studies', 'goals', 'milestones', 'moves', 'sleeps', 'care', 'careLogs', 'books', 'quotes', 'bookLogs', 'letters', 'wins', 'albums', 'memories', 'scraps', 'scrapItems']
+export const names: T[] = ['tasks', 'blocks', 'events', 'priorities', 'habits', 'habitLogs', 'prayers', 'water', 'folders', 'cards', 'stickers', 'photos', 'settings', 'notes', 'monthGoals', 'periods', 'quran', 'readings', 'ramadan', 'ramadanDays', 'ramadanItems', 'subjects', 'chapters', 'questions', 'formulas', 'studies', 'goals', 'milestones', 'moves', 'sleeps', 'care', 'careLogs', 'books', 'quotes', 'bookLogs', 'letters', 'wins', 'albums', 'memories', 'scraps', 'scrapItems', 'reminders', 'parts', 'partItems']
 
 const mem = Object.fromEntries(names.map(n => [n, new Map()])) as { [K in T]: Map<string, Tables[K]> }
 const snap = Object.fromEntries(names.map(n => [n, []])) as unknown as { [K in T]: Tables[K][] }
@@ -132,6 +138,18 @@ function write(t: T, id: string) {
     if (cloud) tx.objectStore('outbox').put({ t, id, at } satisfies Out, [t, id])
     done(tx).then(() => end(true), () => end(false))
   } catch { end(false) }
+}
+/** Many changes as one: saved together, shown together. A null row is a deletion. */
+export async function bulk(list: [T, string, any][]) {
+  if (!list.length) return
+  const at = last = Math.max(Date.now(), last + 1), touched = new Set<T>()
+  if (db) {
+    const tx = db.transaction(['rows', 'outbox'], 'readwrite'), s = tx.objectStore('rows'), o = tx.objectStore('outbox')
+    for (const [t, id, row] of list) { row ? s.put(row, [t, id]) : s.delete([t, id]); if (cloud) o.put({ t, id, at } satisfies Out, [t, id]) }
+    await done(tx) // if this fails, nothing has changed
+  }
+  for (const [t, id, row] of list) { show(t, id, row); touched.add(t); if (cloud) dirty.set(k(t, id), at); channel?.postMessage({ t, id, row, at: cloud ? at : undefined }) }
+  touched.forEach(refresh); emit(); if (cloud) onDirty()
 }
 export async function retry() {
   if (!db) try { db = await open(); failed.delete('open') } catch { return }

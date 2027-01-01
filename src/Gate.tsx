@@ -1,16 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { known, remember, signOut } from './account'
 import { App } from './App'
 import { Window } from './art'
 import { demo, sb } from './cloud'
-import { get, load, unsent, useSettings, useStatus, wipe } from './db'
+import { get, load, useSettings, useStatus } from './db'
 import { seed } from './defaults'
 import { start, stop, syncNow, tidy, lastSync } from './sync'
 import * as P from './icons'
 import { say } from './ui'
-
-const ME = 'lamha-user'
-const remember = (v?: { id: string; email: string }) => { try { v ? localStorage.setItem(ME, JSON.stringify(v)) : localStorage.removeItem(ME) } catch { /* private browsing */ } }
-const known = (): { id: string; email: string } | null => { try { return JSON.parse(localStorage.getItem(ME) ?? 'null') } catch { return null } }
 
 type View = 'opening' | 'login' | 'app' | 'recover' | 'stuck' | 'unset'
 export function Gate() {
@@ -105,9 +102,7 @@ function Account() {
   useSettings()
   async function out(force = false) {
     setBusy(true)
-    if (!force) { try { await syncNow() } catch { /* checked next */ } if (unsent()) { setBusy(false); setWarn('Some changes have not reached the cloud yet. Signing out now would lose them.'); return } }
-    stop(); await wipe(); remember()
-    await sb!.auth.signOut({ scope: 'local' }); location.hash = ''; location.reload()
+    if (!await signOut(force)) { setBusy(false); setWarn('Some changes have not reached the cloud yet. Signing out now would lose them.') }
   }
   return <><button className="text acct" title="Account" onClick={() => { setWarn(''); ref.current!.showModal() }}><P.UserCircle /> <span>Account</span></button>
     <dialog ref={ref} className="form" aria-labelledby="acct-t" onClick={e => e.target === ref.current && ref.current!.close()}><div className="acct-in">

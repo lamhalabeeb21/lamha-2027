@@ -6,6 +6,7 @@ import { editBook, editQuote, num, SHELVES, shelve, toPage } from './lifeForms'
 import { tone } from './Academics'
 import { LibraryArt } from './folderArt'
 import { Box } from './Plan'
+import { Foot } from './layout'
 import * as P from './icons'
 import { openForm, readImage, Upload, useBlob } from './ui'
 
@@ -44,7 +45,7 @@ export function ReadingRoom({ f, today }: { f: Folder; today: string }) {
             <tbody>{list.map(b => <tr key={b.id}><td className="c-Title"><button onClick={() => open('book-' + b.id)}>{b.title}</button></td><td className="c-Author">{b.author}</td><td className="c-Genre">{b.genre}</td><td className="c-Shelf"><select aria-label={`Shelf for ${b.title}`} value={b.shelf} onChange={e => shelve(b, e.target.value as Book['shelf'])}>{SHELVES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></td><td className="c-Pages">{b.pages}</td><td className="c-Started">{b.start && fmt(b.start, { day: 'numeric', month: 'short', year: '2-digit' })}</td><td className="c-Finished">{b.finish && fmt(b.finish, { day: 'numeric', month: 'short', year: '2-digit' })}</td><td className="c-Rating">{b.rating ? <Stars b={b} /> : ''}</td></tr>)}</tbody></table></div>}
       </section>
       <Challenge books={books} today={today} />
-    </div></main>
+    </div><Foot own={f.id} /></main>
 }
 
 function Challenge({ books, today }: { books: Book[]; today: string }) {

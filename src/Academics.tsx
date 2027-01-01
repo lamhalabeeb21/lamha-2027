@@ -1,13 +1,15 @@
+import { CHAPTER_CHECKS } from './checks'
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { addDays, daysBetween, fmt, hours, nice, parse, relative, week } from './date'
 import { patch, useSettings, useTable, put, type Chapter, type Ev, type Folder, type Subject } from './db'
 import { addRevision, editChapter, editFolder, editFormula, editQuestion, editRevision, editStudy, editSubject, editTest, inkOn, merge, readable } from './forms'
 import { SubjectArt } from './subjectArt'
 import { Box } from './Plan'
+import { Foot } from './layout'
 import * as P from './icons'
 import { Check } from './ui'
 
-export const CHECKS = [['theory', 'Theory completed'], ['notes', 'Notes completed'], ['concepts', 'Important concepts understood'], ['questions', 'Questions practised'], ['exercises', 'Textbook exercises completed'], ['revision', 'Revision completed'], ['test', 'Test or self-assessment completed']] as const
+export const CHECKS = CHAPTER_CHECKS
 const CLARITY = ['Poor', 'Average', 'Good', 'Excellent']
 export const tone = (s: { deep: string; mid: string; pale: string }) => { const a = readable(s.deep); return { '--deep': s.deep, '--mid': s.mid, '--pale': s.pale, '--accent': a, '--on-accent': inkOn(a) } as CSSProperties }
 const open = (h: string) => { location.hash = h }
@@ -37,7 +39,7 @@ export function Academics({ f, today }: { f: Folder; today: string }) {
       <Box id="ac-tests" title="Upcoming tests" span={4}><Dates rows={tests} today={today} label={e => name(e.subject)?.name ?? 'No subject yet'} empty="No tests planned." /><p className="foot"><button className="text" onClick={() => editTest('')}><P.Plus /> Test</button></p></Box>
       <Box id="ac-rev" title="To revise" span={4}><Dates rows={rev.slice(0, 6)} today={today} label={e => name(e.subject)?.name ?? ''} empty="Revision dates from your chapters gather here." tick /></Box>
       <Box id="ac-week" title="Study this week" span={4}><p><b className="big">{hours(total)}</b></p><ul className="bars">{per.map(([s, n]) => <li key={s.id}><span>{s.name}</span><i><u style={{ width: n / top * 100 + '%', background: s.deep }} /></i><small>{n ? hours(n) : '–'}</small></li>)}</ul></Box>
-    </div></main>
+    </div><Foot own={f.id} /></main>
 }
 
 function Dates({ rows, today, label, empty, tick }: { rows: Ev[]; today: string; label: (e: Ev) => string; empty: string; tick?: boolean }) {

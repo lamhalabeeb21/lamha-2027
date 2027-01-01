@@ -7,6 +7,7 @@ import { num, SPINES } from './lifeForms'
 import { tone } from './Academics'
 import { StickerArt, STICKERS } from './art'
 import { MemoryArt, PAPERS_ } from './keepArt'
+import { Foot, Sec } from './layout'
 import * as P from './icons'
 import { openForm, readImage, say, Upload, useBlob } from './ui'
 import { Viewer } from './Viewer'
@@ -44,9 +45,9 @@ export function MemoryPage({ f }: { f: Folder }) {
   const albums = [...useTable('albums')].sort((a, b) => a.order - b.order), memories = [...useTable('memories')].sort(newest)
   return <main className="acad plan memo" style={tone(f)}>
     <header className="shead" style={{ background: f.deep, color: inkOn(f.deep) }}><MemoryArt /><div><h1>{f.name}</h1><button className="ghost" onClick={() => editFolder(f)}><P.PencilSimple /> Name, icon and colour</button></div></header>
-    <section className="goals"><div className="gtop"><h2>Albums</h2><button className="solid" onClick={() => editAlbum(undefined, id => open('album-' + id))}><P.Plus /> Album</button></div>
-      {albums.length ? <div className="albums">{albums.map(a => { const ms = memories.filter(m => m.album === a.id); return <button key={a.id} onClick={() => open('album-' + a.id)}><span className="acover" style={{ background: a.color, color: inkOn(a.color) }}><span className="fan">{ms.slice(0, 3).map(m => <i key={m.id}><Img b={m.image} /></i>)}</span><b>{a.name}</b></span><small>{ms.length ? `${ms.length} ${ms.length === 1 ? 'photograph' : 'photographs'}` : 'No photographs yet'}</small></button> })}</div> : <p className="empty">Make one for a trip, a season, or someone you love.</p>}</section>
-    <Pages album="" all_ /><Photos rows={memories} album="" /></main>
+    <Sec id="albums" title="Albums"><div className="gtop"><h2>Albums</h2><button className="solid" onClick={() => editAlbum(undefined, id => open('album-' + id))}><P.Plus /> Album</button></div>
+      {albums.length ? <div className="albums">{albums.map(a => { const ms = memories.filter(m => m.album === a.id); return <button key={a.id} onClick={() => open('album-' + a.id)}><span className="acover" style={{ background: a.color, color: inkOn(a.color) }}><span className="fan">{ms.slice(0, 3).map(m => <i key={m.id}><Img b={m.image} /></i>)}</span><b>{a.name}</b></span><small>{ms.length ? `${ms.length} ${ms.length === 1 ? 'photograph' : 'photographs'}` : 'No photographs yet'}</small></button> })}</div> : <p className="empty">Make one for a trip, a season, or someone you love.</p>}</Sec>
+    <Pages album="" all_ /><Photos rows={memories} album="" /><Foot own={f.id} /></main>
 }
 export function AlbumPage({ id }: { id: string }) {
   const a = useTable('albums').find(x => x.id === id), f = useTable('folders').find(x => x.id === 'memory')!, rows = useTable('memories').filter(m => m.album === id).sort(newest), c = a?.color ?? f.deep
@@ -54,14 +55,14 @@ export function AlbumPage({ id }: { id: string }) {
 }
 function Pages({ album, all_ }: { album: string; all_?: boolean }) {
   const pages = useTable('scraps').filter(p => all_ || p.album === album).sort((a, b) => b.order - a.order)
-  return <section className="goals"><div className="gtop"><h2>Scrapbook pages</h2><button className="solid" onClick={() => editScrap(undefined, album)}><P.Plus /> Page</button></div>{pages.length ? <div className="sheets">{pages.map(p => <button key={p.id} onClick={() => open('collage-' + p.id)}><Canvas p={p} /><b>{p.title}</b></button>)}</div> : <p className="empty">Arrange photographs, stickers and handwriting on a page of your own.</p>}</section>
+  return <Sec id="pages" title="Scrapbook pages"><div className="gtop"><h2>Scrapbook pages</h2><button className="solid" onClick={() => editScrap(undefined, album)}><P.Plus /> Page</button></div>{pages.length ? <div className="sheets">{pages.map(p => <button key={p.id} onClick={() => open('collage-' + p.id)}><Canvas p={p} /><b>{p.title}</b></button>)}</div> : <p className="empty">Arrange photographs, stickers and handwriting on a page of your own.</p>}</Sec>
 }
 function Photos({ rows, album }: { rows: Memory[]; album: string }) {
   const [at, setAt] = useState(''), [max, setMax] = useState(48), names = new Map(useTable('albums').map(a => [a.id, a.name])), shown = rows.slice(0, max), months = [...new Set(shown.map(m => m.date.slice(0, 7)))]
-  return <section className="goals"><div className="gtop"><h2>{album ? 'Photographs' : 'All photographs'}</h2><Upload className="solid" multiple label={<><P.Plus /> Photos</>} onFiles={async fs => added(await addPhotos(fs, album))} /></div>
+  return <Sec id="photos" title="Photographs"><div className="gtop"><h2>{album ? 'Photographs' : 'All photographs'}</h2><Upload className="solid" multiple label={<><P.Plus /> Photos</>} onFiles={async fs => added(await addPhotos(fs, album))} /></div>
     {months.map(m => <div key={m}><h3 className="mon">{fmt(m + '-01', { month: 'long', year: 'numeric' })}</h3><div className="polas">{shown.filter(x => x.date.startsWith(m)).map(x => <button key={x.id} className={'t' + num(x.id) % 5} aria-label={x.caption || `Photograph from ${day(x.date)}`} onClick={() => setAt(x.id)}><Img b={x.image} /><span>{x.caption}</span></button>)}</div></div>)}
     {!rows.length && <p className="empty">Your first photographs will be pinned here.</p>}{rows.length > max && <p className="foot"><button className="text" onClick={() => setMax(max + 48)}>Show more</button></p>}
-    {at && <Viewer at={at} go={setAt} slides={rows.map(x => ({ id: x.id, image: x.image, title: x.caption, sub: [day(x.date), names.get(x.album ?? '')].filter(Boolean).join(', '), edit: () => editMemory(x) }))} />}</section>
+    {at && <Viewer at={at} go={setAt} slides={rows.map(x => ({ id: x.id, image: x.image, title: x.caption, sub: [day(x.date), names.get(x.album ?? '')].filter(Boolean).join(', '), edit: () => editMemory(x) }))} />}</Sec>
 }
 
 /* ---------- scrapbook page ---------- */

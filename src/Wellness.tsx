@@ -8,6 +8,7 @@ import { tone } from './Academics'
 import { WaterCard } from './cards/rituals'
 import { WellnessArt } from './folderArt'
 import { Box } from './Plan'
+import { Foot } from './layout'
 import * as P from './icons'
 import { Check } from './ui'
 
@@ -28,7 +29,7 @@ export function WellnessPage({ f, today }: { f: Folder; today: string }) {
       <Box id="w-care" title="Self-care" span={5} tab={2}><CareList date={date} today={today} /></Box>
       <Box id="w-move" title="Movement" span={7} tab={2}><Moves date={date} today={today} wk={wk} /></Box>
       <Box id="w-water" title="Water" span={5} tab={2}><WaterCard today={date} /><h3>Two weeks</h3><div className="cols" role="img" aria-label={`Glasses each day: ${days.map(g).join(', ')}`}>{days.map(d => <i key={d} title={`${fmt(d, { day: 'numeric', month: 'short' })}: ${g(d)} ${g(d) === 1 ? 'glass' : 'glasses'}`}><u className={g(d) >= goal ? 'full' : ''} style={{ height: g(d) / top * 100 + '%' }} /><small>{parse(d).getDate()}</small></i>)}</div></Box>
-    </div></main>
+    </div><Foot own={f.id} /></main>
 }
 
 function SleepCard({ date, today }: { date: string; today: string }) {

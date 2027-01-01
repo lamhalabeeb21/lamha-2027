@@ -5,12 +5,15 @@ import { Agenda, Priorities, Timetable, Todo } from './cards/planning'
 import { Affirmation, HabitDay, PrayerCard, WaterCard } from './cards/rituals'
 import { useExcused } from './faith'
 import { addTo, editBlock, editEvent, editMonthGoal, editTask, inkOn, KINDS } from './forms'
+import { Foot, usePlace } from './layout'
 import * as P from './icons'
 import { Check } from './ui'
 
 const to = (h: string) => { location.hash = h }
-export const Box = ({ id, title, span, tab = 1, children, tall }: { id: string; title: string; span: number; tab?: number; children: ReactNode; tall?: boolean }) =>
-  <section className={`card ${id}${tall ? ' tall' : ''}`} style={{ '--span': span, '--tab': tab } as CSSProperties} aria-labelledby={'b-' + id}><h2 id={'b-' + id}>{title}</h2><div className="in">{children}</div></section>
+export function Box({ id, title, span, tab = 1, children, tall }: { id: string; title: string; span: number; tab?: number; children: ReactNode; tall?: boolean }) {
+  const p = usePlace(id, title, span)
+  return p && <section className={`card ${id}${tall ? ' tall' : ''}`} {...p} style={{ ...p.style, '--tab': tab } as CSSProperties} aria-labelledby={'b-' + id}><h2 id={'b-' + id}>{title}</h2><div className="in">{children}</div></section>
+}
 
 function Top({ title, sub, children, below }: { title: string; sub: ReactNode; children: ReactNode; below?: ReactNode }) {
   const { wall } = useSettings()
@@ -39,7 +42,7 @@ export function DayPage({ today, date }: { today: string; date: string }) {
       <Box id="notes" title="Planning notes" span={future ? 7 : 12} tab={2}><Notes date={date} /></Box>
       <Box id="affirmation" title="Affirmation" span={12} tab={2}><Affirmation /></Box>
     </div>
-  </main>
+  <Foot /></main>
 }
 function Notes({ date }: { date: string }) {
   const n = useTable('notes').find(x => x.id === date)

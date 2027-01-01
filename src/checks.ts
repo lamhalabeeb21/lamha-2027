@@ -1,0 +1,1 @@
+export const CHAPTER_CHECKS = [['theory', 'Theory completed'], ['notes', 'Notes completed'], ['concepts', 'Important concepts understood'], ['questions', 'Questions practised'], ['exercises', 'Textbook exercises completed'], ['revision', 'Revision completed'], ['test', 'Test or self-assessment completed']] as const
