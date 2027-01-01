@@ -17,13 +17,20 @@ export type Sticker = Base & { art?: string; image?: Blob; anchor: string; x: nu
 export type Photo = Base & { image: Blob; caption: string; order: number }
 export type Note = Base & { text: string }
 export type MonthGoal = Base & { month: string; title: string; done: boolean; order: number }
-export type Settings = Base & { name: string; waterTarget: number; affirmation: string; fonts: string; paper: string; paperImage?: Blob; wall: string; accent: string; firstDay: number; collapsed?: boolean; arranged?: boolean; seeded?: boolean }
+/** Private. `end` is the last day not counted; without it the entry is still open. */
+export type Period = Base & { start: string; end?: string }
+export type Quran = Base & { total: number; surah: string; juz: string; goal: number; by?: string; round: number }
+export type Reading = Base & { date: string; pages: number; surah?: string; juz?: string; round: number }
+export type RamadanYear = Base & { start: string; days: number; confirmed?: boolean; khatm: number; makeup?: boolean; madeUp?: number }
+export type RamadanDay = Base & { year: string; fast?: 'yes' | 'no'; taraweeh?: boolean; suhoor?: 'yes' | 'no'; suhoorNote?: string; reflection?: string }
+export type RamadanItem = Base & { year: string; kind: 'goal' | 'learning' | 'reminder'; text: string; done: boolean; order: number }
+export type Settings = Base & { name: string; waterTarget: number; affirmation: string; fonts: string; paper: string; paperImage?: Blob; wall: string; accent: string; firstDay: number; hijri?: number; collapsed?: boolean; arranged?: boolean; seeded?: boolean }
 export type Tables = {
   tasks: Task; blocks: Block; events: Ev; priorities: Priority; habits: Habit; habitLogs: HabitLog; prayers: Prayer
-  water: Water; folders: Folder; cards: Card; stickers: Sticker; photos: Photo; settings: Settings; notes: Note; monthGoals: MonthGoal
+  water: Water; folders: Folder; cards: Card; stickers: Sticker; photos: Photo; settings: Settings; notes: Note; monthGoals: MonthGoal; periods: Period; quran: Quran; readings: Reading; ramadan: RamadanYear; ramadanDays: RamadanDay; ramadanItems: RamadanItem
 }
 type T = keyof Tables
-const names: T[] = ['tasks', 'blocks', 'events', 'priorities', 'habits', 'habitLogs', 'prayers', 'water', 'folders', 'cards', 'stickers', 'photos', 'settings', 'notes', 'monthGoals']
+const names: T[] = ['tasks', 'blocks', 'events', 'priorities', 'habits', 'habitLogs', 'prayers', 'water', 'folders', 'cards', 'stickers', 'photos', 'settings', 'notes', 'monthGoals', 'periods', 'quran', 'readings', 'ramadan', 'ramadanDays', 'ramadanItems']
 
 const mem = Object.fromEntries(names.map(n => [n, new Map()])) as { [K in T]: Map<string, Tables[K]> }
 const snap = Object.fromEntries(names.map(n => [n, []])) as unknown as { [K in T]: Tables[K][] }

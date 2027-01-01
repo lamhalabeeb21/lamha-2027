@@ -1,6 +1,7 @@
-import { addDays, fmt, hhmm, mins } from './date'
-import { all, patch, put, remove, uid, type Block, type Ev, type Folder, type Habit, type MonthGoal, type Photo, type Tables, type Task } from './db'
+import { addDays, fmt, hhmm, key, mins } from './date'
+import { all, get, patch, put, remove, uid, type Block, type Ev, type Folder, type Habit, type MonthGoal, type Period, type Photo, type RamadanItem, type Reading, type Tables, type Task } from './db'
 import { FOLDERS, nextOrder } from './defaults'
+import { QURAN, SURAHS, type Ramadan } from './faith'
 import { openForm, say } from './ui'
 
 export const COLORS = ['#B5616A', '#8E1B2A', '#D0875F', '#D9A441', '#6F7B52', '#8FB3A3', '#6F9C95', '#8FA6BD', '#33465F', '#A292B4', '#8A6A45']
@@ -47,6 +48,47 @@ export const addTo = (date: string) => openForm({
 export const editMonthGoal = (month: string, g?: MonthGoal) => openForm({
   title: g ? 'Edit goal' : 'New goal for ' + fmt(month + '-01', { month: 'long' }), save: g ? 'Save goal' : 'Add goal', values: g ?? { title: '' }, fields: [{ name: 'title', label: 'Goal', required: true }],
   onSave: v => put('monthGoals', g ? { ...g, title: v.title } : { id: uid(), month, title: v.title, done: false, order: nextOrder(all('monthGoals')) }), onDelete: g && (() => del('monthGoals', g, 'Goal')),
+})
+const SURAH_OPTS: [string, string][] = [['', 'Not set'], ...SURAHS.map((s, i) => [String(i + 1), `${i + 1}. ${s}`] as [string, string])]
+const JUZ_OPTS: [string, string][] = [['', 'Not set'], ...Array.from({ length: 30 }, (_, i) => [String(i + 1), `Juz ${i + 1}`] as [string, string])]
+const quranNow = () => get('quran', 'main') ?? QURAN
+export const addPages = (date: string, r?: Reading) => { const q = quranNow(); openForm({
+  title: r ? 'Edit reading' : 'Qur’an reading', save: r ? 'Save reading' : 'Add pages', values: r ?? { pages: q.goal, date, surah: q.surah, juz: q.juz },
+  fields: [{ name: 'pages', label: 'Pages read', type: 'number', required: true, max: 2000, half: true }, { name: 'date', label: 'Date', type: 'date', required: true, half: true },
+    { name: 'surah', label: 'Surah you reached', type: 'select', options: SURAH_OPTS }, { name: 'juz', label: 'Juz', type: 'select', options: JUZ_OPTS }],
+  onSave: v => {
+    const pages = Math.round(+v.pages)
+    if (!(pages > 0)) return 'Please enter at least one page.'
+    if (v.date > key(new Date())) return 'That date has not arrived yet.'
+    put('readings', { id: r?.id ?? uid(), date: v.date, pages, surah: v.surah, juz: v.juz, round: r?.round ?? q.round })
+    if (!r) put('quran', { ...q, surah: v.surah, juz: v.juz })
+  }, onDelete: r && (() => del('readings', r, 'Reading')),
+}) }
+export const editQuran = () => openForm({
+  title: 'My Qur’an', save: 'Save', values: { ...quranNow() },
+  fields: [{ name: 'surah', label: 'Current Surah', type: 'select', options: SURAH_OPTS }, { name: 'juz', label: 'Current Juz', type: 'select', options: JUZ_OPTS }, { name: 'goal', label: 'Pages a day', type: 'number', required: true, half: true, max: 604 },
+    { name: 'total', label: 'Pages in my copy', type: 'number', required: true, half: true, max: 3000 }, { name: 'by', label: 'I would like to finish by (optional)', type: 'date' }],
+  onSave: v => { if (!(+v.goal > 0) || !(+v.total > 0)) return 'Page numbers need to be 1 or more.'; put('quran', { ...quranNow(), ...v, goal: Math.round(+v.goal), total: Math.round(+v.total) }) },
+})
+export const editPeriod = (p?: Period, ending = false) => { const today = key(new Date()); openForm({
+  title: p ? 'Edit dates' : 'Start date', save: 'Save', values: p ? { ...p, end: p.end ?? (ending ? today : '') } : { start: today, end: '' },
+  fields: [{ name: 'start', label: 'First day', type: 'date', required: true, half: true }, { name: 'end', label: 'Last day (when it ends)', type: 'date', half: true }],
+  onSave: v => {
+    const end = v.end || undefined
+    if (v.start > today || (end && end > today)) return 'Please choose dates up to today.'
+    if (end && end < v.start) return 'The last day needs to be after the first day.'
+    if (all('periods').some(x => x.id !== p?.id && v.start <= (x.end ?? today) && (end ?? today) >= x.start)) return 'These dates overlap with ones already saved.'
+    put('periods', { id: p?.id ?? uid(), start: v.start, end })
+  }, onDelete: p && (() => del('periods', p, 'Entry')),
+}) }
+export const editRamadan = (r: Ramadan) => openForm({
+  title: `Ramadan ${r.year}`, save: 'Save', values: { id: r.year, start: r.start, days: String(r.days), khatm: r.khatm, makeup: r.row?.makeup },
+  fields: [{ name: 'start', label: 'First day of fasting', type: 'date', required: true }, { name: 'days', label: 'Length', type: 'select', options: [['29', '29 days'], ['30', '30 days']] }, { name: 'khatm', label: 'Times I hope to finish the Qur’an', type: 'number', required: true, max: 30 }, { name: 'makeup', label: 'Keep a count of fasts to make up later', type: 'check' }],
+  onSave: v => { if (!(+v.khatm > 0)) return 'Please enter 1 or more.'; put('ramadan', { ...r.row, id: r.year, start: v.start, days: +v.days, khatm: Math.round(+v.khatm), makeup: !!v.makeup, confirmed: r.confirmed || v.start !== r.start }) },
+})
+export const editItem = (year: string, kind: RamadanItem['kind'], i?: RamadanItem) => openForm({
+  title: { goal: 'Ramadan goal', learning: 'Something I am learning', reminder: 'Reminder' }[kind], save: 'Save', values: i ?? { text: '' }, fields: [{ name: 'text', label: 'Write it here', type: 'textarea', required: true }],
+  onSave: v => put('ramadanItems', i ? { ...i, text: v.text } : { id: uid(), year, kind, text: v.text, done: false, order: nextOrder(all('ramadanItems')) }), onDelete: i && (() => del('ramadanItems', i, 'Entry')),
 })
 export const editHabit = (h?: Habit) => openForm({
   title: h ? 'Edit habit' : 'New habit', save: h ? 'Save habit' : 'Add habit', values: h ?? { name: '' }, fields: [{ name: 'name', label: 'Habit', required: true }],

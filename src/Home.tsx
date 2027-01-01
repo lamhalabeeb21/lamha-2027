@@ -1,21 +1,23 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { fmt, mins, nice, useNow, key } from './date'
+import { daysBetween, fmt, mins, nice, useNow, key } from './date'
 import { clearSamples, hasSamples, patch, put, setSettings, useSettings, useTable, type Card, type Sticker } from './db'
 import { CARDS } from './defaults'
 import { Window, StickerArt } from './art'
 import { Calendar, Priorities, Progress, Timetable, Todo, Upcoming } from './cards/planning'
-import { Affirmation, Collage, Habits, Prayers, WaterCard } from './cards/rituals'
+import { Affirmation, Collage, Habits, PrayerCard, WaterCard } from './cards/rituals'
+import { useExcused, useRamadan } from './faith'
 import { del, editBlock, inkOn } from './forms'
 import * as P from './icons'
 import { say, useBlob } from './ui'
 
-const BODY: Record<string, (p: { today: string }) => React.ReactNode> = { priorities: Priorities, progress: Progress, collage: Collage, timetable: Timetable, todo: Todo, calendar: Calendar, prayers: Prayers, water: WaterCard, habits: Habits, upcoming: Upcoming, affirmation: Affirmation }
+const BODY: Record<string, (p: { today: string }) => React.ReactNode> = { priorities: Priorities, progress: Progress, collage: Collage, timetable: Timetable, todo: Todo, calendar: Calendar, prayers: PrayerCard, water: WaterCard, habits: Habits, upcoming: Upcoming, affirmation: Affirmation }
 const SPANS = [3, 4, 5, 6, 7, 8, 12]
 const useNarrow = () => { const q = '(max-width:640px)'; const [n, s] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => s(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, []); return n }
 
 export function Home({ editing, selected, select }: { editing: boolean; selected: string; select: (id: string) => void }) {
   const now = useNow(), today = key(now), s = useSettings(), h = now.getHours(), narrow = useNarrow()
   const tasks = useTable('tasks').filter(t => t.date === today && !t.done), cards = useTable('cards'), stickers = useTable('stickers')
+  const resting = useExcused()(today), { now: ramadan } = useRamadan(today)
   const m = h * 60 + now.getMinutes()
   const next = useTable('blocks').filter(b => b.date === today && mins(b.end) > m).sort((a, b) => a.start.localeCompare(b.start))[0]
   useTable('events'); useTable('habitLogs'); useTable('priorities')
@@ -41,12 +43,13 @@ export function Home({ editing, selected, select }: { editing: boolean; selected
     <section className="hero" data-anchor="hero" style={{ background: s.wall, color: inkOn(s.wall) }}>
       <div><h1>{hi},<br />{s.name}!</h1>
         <p className="date">{fmt(today, { weekday: 'long' })}, {fmt(today, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-        <p className="glance">{tasks.length ? `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'} to go` : 'Nothing left on your list'}{next ? <>. {mins(next.start) <= m ? 'Now' : 'Next'}: <button onClick={() => editBlock(today, next)}>{next.title}{mins(next.start) > m && ` at ${nice(next.start)}`}</button></> : '.'}</p></div>
+        <p className="glance">{tasks.length ? `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'} to go` : 'Nothing left on your list'}{next ? <>. {mins(next.start) <= m ? 'Now' : 'Next'}: <button onClick={() => editBlock(today, next)}>{next.title}{mins(next.start) > m && ` at ${nice(next.start)}`}</button></> : '.'}</p>
+        {ramadan && <p className="glance"><button onClick={() => { location.hash = 'ramadan' }}>Ramadan, day {daysBetween(ramadan.start, today) + 1}</button></p>}</div>
       <div className="pane"><Window hour={h + now.getMinutes() / 60} /></div>
       <Stickers rows={stickers.filter(x => x.anchor === 'hero')} {...{ editing, selected, select }} />
     </section>
     {hasSamples() && <p className="sample">The tasks, dates and past habit ticks below are examples so you can judge the design. <button className="text" onClick={() => { clearSamples(); say('Examples cleared. The page is yours.') }}>Clear examples</button></p>}
-    <div className="cards">{list.map((c, i) => { const B = BODY[c.id], title = CARDS.find(x => x[0] === c.id)![1]
+    <div className="cards">{list.map((c, i) => { const B = BODY[c.id], title = c.id === 'prayers' && resting ? 'Qur’an' : CARDS.find(x => x[0] === c.id)![1]
       return <section key={c.id} data-card={c.id} data-anchor={c.id} className={`card ${c.id}${moving === c.id ? ' lifted' : ''}`} style={{ '--span': c.span, '--tab': c.span > 5 ? 2 : 1, ...(c.tint ? { background: c.tint, '--card': c.tint, color: inkOn(c.tint), '--soft': inkOn(c.tint) } : {}) } as CSSProperties} aria-labelledby={'t-' + c.id}>
         <h2 id={'t-' + c.id}>{title}</h2><div className="in" inert={editing || undefined}><B today={today} /></div>
         {editing && <div className="tools"><button className="icon grab" aria-label={`Drag ${title}`} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setMoving(c.id); over.current = '' }} onPointerMove={e => dragCard(e, c.id)} onPointerUp={() => setMoving('')} onPointerCancel={() => setMoving('')}><P.DotsSixVertical weight="bold" /></button>

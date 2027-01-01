@@ -4,6 +4,7 @@ const p = (n: number) => String(n).padStart(2, '0')
 export const key = (d: Date) => `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 export const parse = (k: string) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d) }
 export const addDays = (k: string, n: number) => { const d = parse(k); d.setDate(d.getDate() + n); return key(d) }
+export const daysBetween = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a).getTime()) / 864e5)
 export const fmt = (k: string, o: Intl.DateTimeFormatOptions) => parse(k).toLocaleDateString('en-GB', o)
 export const weekStart = (k: string, first = 1) => addDays(k, -((parse(k).getDay() - first + 7) % 7))
 export const week = (k: string, first = 1) => { const s = weekStart(k, first); return Array.from({ length: 7 }, (_, i) => addDays(s, i)) }

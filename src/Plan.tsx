@@ -2,13 +2,14 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { addDays, fmt, key, nice, parse, week, weekStart } from './date'
 import { get, patch, put, useSettings, useTable } from './db'
 import { Agenda, Priorities, Timetable, Todo } from './cards/planning'
-import { Affirmation, HabitDay, Prayers, WaterCard } from './cards/rituals'
+import { Affirmation, HabitDay, PrayerCard, WaterCard } from './cards/rituals'
+import { useExcused } from './faith'
 import { addTo, editBlock, editEvent, editMonthGoal, editTask, inkOn, KINDS } from './forms'
 import * as P from './icons'
 import { Check } from './ui'
 
 const to = (h: string) => { location.hash = h }
-const Box = ({ id, title, span, tab = 1, children, tall }: { id: string; title: string; span: number; tab?: number; children: ReactNode; tall?: boolean }) =>
+export const Box = ({ id, title, span, tab = 1, children, tall }: { id: string; title: string; span: number; tab?: number; children: ReactNode; tall?: boolean }) =>
   <section className={`card ${id}${tall ? ' tall' : ''}`} style={{ '--span': span, '--tab': tab } as CSSProperties} aria-labelledby={'b-' + id}><h2 id={'b-' + id}>{title}</h2><div className="in">{children}</div></section>
 
 function Top({ title, sub, children, below }: { title: string; sub: ReactNode; children: ReactNode; below?: ReactNode }) {
@@ -21,6 +22,7 @@ const Views = ({ on, date }: { on: 'plan' | 'week'; date: string }) => <div clas
 
 export function DayPage({ today, date }: { today: string; date: string }) {
   const { firstDay } = useSettings(), tasks = useTable('tasks'), events = useTable('events').filter(e => e.date === date).sort((a, b) => (a.time || '').localeCompare(b.time || '')), future = date > today
+  const resting = useExcused()(date)
   const next = addDays(date, 1), rel = date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : date === addDays(today, -1) ? 'Yesterday' : ''
   return <main className="plan">
     <Top title={fmt(date, { weekday: 'long' })} sub={<>{fmt(date, { day: 'numeric', month: 'long', year: 'numeric' })}{rel && `, ${rel.toLowerCase()}`}</>}
@@ -31,7 +33,7 @@ export function DayPage({ today, date }: { today: string; date: string }) {
       <Box id="priorities" title="Top three" span={7}><Priorities today={date} /></Box>
       <Box id="timetable" title="Timetable" span={5} tall><Timetable today={date} /></Box>
       <Box id="todo" title="To-do" span={7}><Todo today={date} /></Box>
-      {!future && <><Box id="habits" title="Habits" span={5}><HabitDay today={date} /></Box><Box id="prayers" title="Prayers" span={7} tab={2}><Prayers today={date} /></Box></>}
+      {!future && <><Box id="habits" title="Habits" span={5}><HabitDay today={date} /></Box><Box id="prayers" title={resting ? 'Qur’an' : 'Prayers'} span={7} tab={2}><PrayerCard today={date} /></Box></>}
       {!future && <Box id="water" title="Water" span={5}><WaterCard today={date} /></Box>}
       <Box id="tomorrow" title={date === today ? 'Tomorrow' : fmt(next, { weekday: 'long' })} span={future ? 5 : 7}><Todo today={next} id="next-task" /></Box>
       <Box id="notes" title="Planning notes" span={future ? 7 : 12} tab={2}><Notes date={date} /></Box>

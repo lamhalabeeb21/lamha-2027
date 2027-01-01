@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { addDays, fmt, key, parse, week } from '../date'
 import { get, put, remove, setSettings, uid, useSettings, useTable, type Habit } from '../db'
 import { nextOrder, PRAYERS } from '../defaults'
-import { editHabit, editPhoto } from '../forms'
+import { useExcused, useQuran, SURAHS } from '../faith'
+import { addPages, editHabit, editPhoto } from '../forms'
 import { PRINTS } from '../art'
 import * as P from '../icons'
-import { Check, readImage, Upload, useBlob } from '../ui'
+import { Check, readImage, say, Upload, useBlob } from '../ui'
 
 const SKIES = [['#6C7FA6', '#F2C3AE'], ['#7FB2CC', '#E6F0E4'], ['#9DB9BD', '#F5DC9E'], ['#8C4A63', '#F3A56E'], ['#1B2544', '#4C527C']]
 const ORBS = [[50, 82, 11], [50, 34, 11], [70, 56, 12], [50, 90, 15], [56, 42, 12]]
@@ -21,6 +22,17 @@ export function Prayers({ today }: { today: string }) {
   </div>
 }
 
+const isQuran = (h: Habit) => /qur.?an/i.test(h.name)
+/** Compact Qur'an progress. The homepage also uses it on days when the prayer card rests. */
+export function QuranMini({ today }: { today: string }) {
+  const { q, read, left, pct, on } = useQuran()
+  return <div className="qmini"><p><b className="big">{pct}%</b> {q.surah ? SURAHS[+q.surah - 1] : 'of the Qur’an'}{q.juz && `, Juz ${q.juz}`}</p><JuzBar pct={read / q.total} /><p className="foot"><span>{read} pages read, {left} to go. {on(today)} of {q.goal} today</span><button className="text" onClick={() => addPages(today)}><P.Plus /> Pages</button></p></div>
+}
+/** Thirty segments, one for each Juz. */
+export const JuzBar = ({ pct }: { pct: number }) => <div className="juz" role="progressbar" aria-label="Qur’an progress" aria-valuenow={Math.round(pct * 100)} aria-valuemin={0} aria-valuemax={100}>{Array.from({ length: 30 }, (_, i) => <i key={i}><u style={{ width: Math.max(0, Math.min(1, pct * 30 - i)) * 100 + '%' }} /></i>)}</div>
+/** Prayers, or quietly the Qur'an card on a day that is not counted. */
+export const PrayerCard = ({ today }: { today: string }) => useExcused()(today) ? <QuranMini today={today} /> : <Prayers today={today} />
+
 export function WaterCard({ today }: { today: string }) {
   const { waterTarget: goal } = useSettings(), n = useTable('water').find(x => x.id === today)?.glasses ?? 0
   const set = (v: number) => put('water', { id: today, glasses: Math.max(0, Math.min(30, v)) })
@@ -33,22 +45,24 @@ export function WaterCard({ today }: { today: string }) {
 
 /** One day's habits as a plain checklist. */
 export function HabitDay({ today }: { today: string }) {
-  const habits = [...useTable('habits')].sort((a, b) => a.order - b.order), logs = new Set(useTable('habitLogs').map(l => l.id)), n = useTable('prayers').find(p => p.id === today)?.done.length ?? 0
-  const has = (h: Habit) => h.kind === 'prayers' ? n === 5 : logs.has(`${h.id}_${today}`)
-  return <><ul className="tasks">{habits.map(h => <li key={h.id}>{h.kind === 'prayers' ? <><span className="check" aria-hidden="true" aria-checked={n === 5}><i>{n === 5 && <P.Check weight="bold" />}</i></span><span className="row"><span>{h.name}</span><small>{n} of 5, from your prayers</small></span></>
-    : <Check on={has(h)} label={h.name} onClick={() => { const id = `${h.id}_${today}`; has(h) ? remove('habitLogs', id) : put('habitLogs', { id, habit: h.id, date: today }) }}><span className="ht">{h.name}</span></Check>}</li>)}</ul>
-    <p className="foot"><span>{habits.filter(has).length} of {habits.length} done</span></p></>
+  const habits = [...useTable('habits')].sort((a, b) => a.order - b.order), logs = new Set(useTable('habitLogs').map(l => l.id)), n = useTable('prayers').find(p => p.id === today)?.done.length ?? 0, { on } = useQuran(), off = useExcused()(today)
+  const auto = (h: Habit) => isQuran(h) && on(today) > 0, has = (h: Habit) => h.kind === 'prayers' ? n === 5 : auto(h) || logs.has(`${h.id}_${today}`), shown = habits.filter(h => !(off && h.kind === 'prayers'))
+  return <><ul className="tasks">{shown.map(h => <li key={h.id}>{h.kind === 'prayers' ? <><span className="check" aria-hidden="true" aria-checked={n === 5}><i>{n === 5 && <P.Check weight="bold" />}</i></span><span className="row"><span>{h.name}</span><small>{n} of 5, from your prayers</small></span></>
+    : <Check on={has(h)} label={h.name} onClick={() => { const id = `${h.id}_${today}`; if (auto(h)) { say('Ticked because you added pages today.'); return } has(h) ? remove('habitLogs', id) : put('habitLogs', { id, habit: h.id, date: today }) }}><span className="ht">{h.name}</span></Check>}</li>)}</ul>
+    <p className="foot"><span>{shown.filter(has).length} of {shown.length} done</span></p></>
 }
 
 export function Habits({ today }: { today: string }) {
   const { firstDay } = useSettings(), habits = [...useTable('habits')].sort((a, b) => a.order - b.order), logs = useTable('habitLogs'), prayers = useTable('prayers')
   const [view, setView] = useState<'week' | 'month'>('week'), [at, setAt] = useState(0)
+  const excused = useExcused(), { on } = useQuran()
   const set = new Set(logs.map(l => l.id)), full = new Map(prayers.map(p => [p.id, p.done.length]))
   // The prayers habit reads the prayer tracker, so nothing is ticked twice.
-  const has = (h: Habit, d: string) => h.kind === 'prayers' ? full.get(d) === 5 : set.has(`${h.id}_${d}`)
+  const has = (h: Habit, d: string) => h.kind === 'prayers' ? full.get(d) === 5 : set.has(`${h.id}_${d}`) || (isQuran(h) && on(d) > 0)
+  const skip = (h: Habit, d: string) => h.kind === 'prayers' && !has(h, d) && excused(d)
   const toggle = (h: Habit, d: string) => { const id = `${h.id}_${d}`; set.has(id) ? remove('habitLogs', id) : put('habitLogs', { id, habit: h.id, date: d }) }
-  const run = (h: Habit) => { let n = 0, d = has(h, today) ? today : addDays(today, -1); while (has(h, d)) { n++; d = addDays(d, -1) } return n }
-  const pct = (days: string[]) => { const p = days.filter(d => d <= today), t = p.length * habits.length; return t ? Math.round(p.reduce((s, d) => s + habits.filter(h => has(h, d)).length, 0) / t * 100) : 0 }
+  const run = (h: Habit) => { let n = 0, d = has(h, today) ? today : addDays(today, -1); while (has(h, d) || skip(h, d)) { if (has(h, d)) n++; d = addDays(d, -1) } return n }
+  const pct = (days: string[]) => { const p = days.filter(d => d <= today), t = p.reduce((s, d) => s + habits.filter(h => !skip(h, d)).length, 0); return t ? Math.round(p.reduce((s, d) => s + habits.filter(h => has(h, d)).length, 0) / t * 100) : 0 }
   const anchor = parse(today); if (view === 'month') { anchor.setDate(1); anchor.setMonth(anchor.getMonth() + at) } else anchor.setDate(anchor.getDate() + at * 7)
   const days = week(key(anchor), firstDay)
   const mdays = Array.from({ length: new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate() }, (_, i) => key(new Date(anchor.getFullYear(), anchor.getMonth(), i + 1)))
@@ -57,8 +71,8 @@ export function Habits({ today }: { today: string }) {
     <div className="bar"><div className="seg" role="group" aria-label="Habit view">{(['week', 'month'] as const).map(v => <button key={v} aria-pressed={view === v} onClick={() => { setView(v); setAt(0) }}>{v === 'week' ? 'Week' : 'Month'}</button>)}</div>
       <div className="month"><button className="icon" aria-label={`Previous ${view}`} onClick={() => setAt(at - 1)}><P.CaretLeft /></button><strong>{view === 'month' ? fmt(mdays[0], { month: 'long', year: 'numeric' }) : at === 0 ? 'This week' : `${fmt(days[0], { day: 'numeric', month: 'short' })} to ${fmt(days[6], { day: 'numeric', month: 'short' })}`}</strong><button className="icon" aria-label={`Next ${view}`} disabled={at >= 0} onClick={() => setAt(at + 1)}><P.CaretRight /></button></div></div>
     {view === 'week' ? <div className="habits"><div className="head"><span />{days.map(d => <span key={d} className={d === today ? 'on' : ''}>{fmt(d, { weekday: 'short' }).slice(0, 2)}<b>{parse(d).getDate()}</b></span>)}</div>
-      {habits.map(h => { const r = run(h); return <div className="h" key={h.id}><button className="row" onClick={() => editHabit(h)} aria-label={`Edit ${h.name}`}><span>{h.name}</span><small>{h.kind === 'prayers' ? `${full.get(today) ?? 0} of 5 today, from your prayer tracker` : r > 1 ? `${r} days in a row` : `${days.filter(d => has(h, d)).length} of 7 days this week`}</small></button>
-        {days.map(d => <button key={d} className="dot" role="checkbox" aria-checked={has(h, d)} disabled={d > today || h.kind === 'prayers'} aria-label={`${h.name}, ${fmt(d, { weekday: 'long' })}`} onClick={() => toggle(h, d)}><i>{has(h, d) && <P.Check weight="bold" />}</i></button>)}</div> })}</div>
+      {habits.map(h => { const r = run(h); return <div className="h" key={h.id}><button className="row" onClick={() => editHabit(h)} aria-label={`Edit ${h.name}`}><span>{h.name}</span><small>{h.kind === 'prayers' && !excused(today) ? `${full.get(today) ?? 0} of 5 today, from your prayer tracker` : r > 1 ? `${r} days in a row` : `${days.filter(d => has(h, d)).length} of 7 days this week`}</small></button>
+        {days.map(d => <button key={d} className="dot" role="checkbox" aria-checked={has(h, d)} disabled={d > today || h.kind === 'prayers' || (isQuran(h) && on(d) > 0)} aria-label={`${h.name}, ${fmt(d, { weekday: 'long' })}`} onClick={() => toggle(h, d)}><i>{has(h, d) && <P.Check weight="bold" />}</i></button>)}</div> })}</div>
       : <div className="heat">{habits.map(h => <div key={h.id}><span>{h.name}</span><div>{mdays.map(d => <i key={d} className={has(h, d) ? 'on' : d > today ? 'later' : ''} title={fmt(d, { day: 'numeric', month: 'long' }) + (has(h, d) ? ', done' : '')} />)}</div><b>{mdays.filter(d => has(h, d)).length} days</b></div>)}</div>}
     <p className="foot stats"><span><b className="big">{pct([today])}%</b> today</span><span><b className="big">{pct(shown)}%</b> {at === 0 ? `this ${view}` : `that ${view}`}</span>{view === 'week' && <span><b className="big">{pct(Array.from({ length: parse(today).getDate() }, (_, i) => addDays(today, -i)))}%</b> this month</span>}<button className="text" onClick={() => editHabit()}><P.Plus /> Habit</button></p>
   </>

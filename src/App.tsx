@@ -5,6 +5,9 @@ import { FONTS, PAPERS } from './defaults'
 import { editBlock, editEvent, editFolder, editTask } from './forms'
 import { Home } from './Home'
 import { Customise } from './Customise'
+import { FaithPage } from './Faith'
+import { RamadanPage } from './Ramadan'
+import { useRamadan } from './faith'
 import { FolderPage } from './FolderPage'
 import { CalendarPage, DayPage, WeekPage } from './Plan'
 import * as P from './icons'
@@ -19,24 +22,25 @@ export function App({ account }: { account?: React.ReactNode }) {
   useEffect(() => { setSheet(''); if (hash) setEditing(false) }, [hash])
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && setSheet(''); addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [])
   const [, serif, sans] = FONTS[s.fonts] ?? FONTS.editorial, paper = PAPERS[s.paper]
+  const ramadan = useRamadan(key(new Date())).now
   const edit = () => { location.hash = ''; setSheet(''); select(''); setTimeout(() => setEditing(e => !e)) }
   const today = key(new Date())
-  const [, page, day] = /^(plan|week|calendar)(?:-(\d{4}-\d{2}-\d{2}))?$/.exec(hash) ?? []
+  const [, page, day] = /^(plan|week|calendar|ramadan)(?:-(\d{4}-\d{2}-\d{2}|\d{4}))?$/.exec(hash) ?? []
   const NAV = [['', 'Today', 'House'], ['plan', 'Daily plan', 'Notebook'], ['week', 'Week', 'Columns'], ['calendar', 'Calendar', 'CalendarBlank']] as const
   const Folders = () => <><ul>{list.map(f => <li key={f.id}><a href={'#' + f.id} aria-current={folder?.id === f.id ? 'page' : undefined} style={{ '--deep': f.deep, '--mid': f.mid, '--pale': f.pale } as any} title={f.name}><i><Icon name={f.icon} size={20} /></i><span>{f.name}</span></a></li>)}</ul>
     <button className="text newf" title="New folder" onClick={() => editFolder(undefined, id => { location.hash = id })}><P.FolderPlus /> <span>New folder</span></button></>
   return <div className={`app paper-${s.paper}${s.collapsed || (editing && !folder && !page) ? ' slim' : ''}${editing && !folder ? ' customising' : ''}`} style={{ '--serif': serif + ",Georgia,serif", '--sans': sans + ',system-ui,sans-serif', '--accent': s.accent, '--on-accent': inkFor(s.accent), '--paper': paper?.[1] ?? '#FBF6EC', ...(s.paper === 'own' && img ? { '--own': `linear-gradient(#FBF6ECB8,#FBF6ECB8),url("${img}")` } : {}) } as CSSProperties}>
     <nav className="side" aria-label="Main">
       <div className="brand"><a href="#" onClick={e => { e.preventDefault(); location.hash = '' }}>LAMHA <span>2027</span></a><button className="icon" aria-label={s.collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setSettings({ collapsed: !s.collapsed })}><P.SidebarSimple /></button></div>
-      {NAV.map(([h, l, ic]) => { const C = P[ic]; return <a key={h} className="home" href={'#' + h} title={l} onClick={e => { e.preventDefault(); location.hash = h }} aria-current={!folder && (page ?? '') === h ? 'page' : undefined}><i><C size={20} weight="duotone" /></i><span>{l}</span></a> })}<hr />
+      {NAV.map(([h, l, ic]) => { const C = P[ic]; return <a key={h} className="home" href={'#' + h} title={l} onClick={e => { e.preventDefault(); location.hash = h }} aria-current={!folder && (page ?? '') === h ? 'page' : undefined}><i><C size={20} weight="duotone" /></i><span>{l}</span></a> })}{ramadan && <a className="home ram" href="#ramadan" title="Ramadan" aria-current={page === 'ramadan' ? 'page' : undefined}><i><P.MoonStars size={20} weight="duotone" /></i><span>Ramadan</span></a>}<hr />
       {Folders()}
       <div className="end"><button className="text" title="Customise" aria-pressed={editing} onClick={edit}><P.PaintBrush /> <span>{editing ? 'Finish customising' : 'Customise'}</span></button>{account}</div>
     </nav>
     <button className={'status ' + status} role="status" disabled={status !== 'error'} onClick={retry}><i />{status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : status === 'waiting' ? 'Saved here, offline' : 'Unable to save. Try again'}</button>
-    {folder ? <FolderPage key={folder.id} f={folder} /> : page === 'plan' ? <DayPage today={today} date={day ?? today} /> : page === 'week' ? <WeekPage today={today} date={day ?? today} /> : page === 'calendar' ? <CalendarPage today={today} date={day} /> : <Home {...{ editing, selected, select }} />}
+    {folder?.id === 'faith' ? <FaithPage f={folder} today={today} /> : page === 'ramadan' ? <RamadanPage key={day} today={today} year={day} /> : folder ? <FolderPage key={folder.id} f={folder} /> : page === 'plan' ? <DayPage today={today} date={day ?? today} /> : page === 'week' ? <WeekPage today={today} date={day ?? today} /> : page === 'calendar' ? <CalendarPage today={today} date={day} /> : <Home {...{ editing, selected, select }} />}
     {editing && !folder && !page && <Customise {...{ selected, select }} close={() => setEditing(false)} />}
     {sheet && <div className="veil" onClick={() => setSheet('')}><div className="sheet" role="dialog" aria-label={sheet === 'add' ? 'Add' : 'Folders'} onClick={e => e.stopPropagation()}>
-      {sheet === 'folders' ? <><h2>Folders</h2>{Folders()}<button className="text newf" onClick={edit}><P.PaintBrush /> <span>Customise the homepage</span></button>{account}</> : <><h2>Add</h2>{([['Task', () => editTask(today)], ['Activity in the timetable', () => editBlock(today, undefined, `${String(Math.min(22, new Date().getHours() + 1)).padStart(2, '0')}:00`)], ['Event, appointment or deadline', () => editEvent(today)]] as const).map(([l, go]) => <button key={l} className="text" onClick={() => { setSheet(''); go() }}><P.Plus /> {l}</button>)}</>}</div></div>}
+      {sheet === 'folders' ? <><h2>Folders</h2>{ramadan && <a className="home ram" href="#ramadan"><i><P.MoonStars size={20} weight="duotone" /></i><span>Ramadan</span></a>}{Folders()}<button className="text newf" onClick={edit}><P.PaintBrush /> <span>Customise the homepage</span></button>{account}</> : <><h2>Add</h2>{([['Task', () => editTask(today)], ['Activity in the timetable', () => editBlock(today, undefined, `${String(Math.min(22, new Date().getHours() + 1)).padStart(2, '0')}:00`)], ['Event, appointment or deadline', () => editEvent(today)]] as const).map(([l, go]) => <button key={l} className="text" onClick={() => { setSheet(''); go() }}><P.Plus /> {l}</button>)}</>}</div></div>}
     {!editing && <nav className="tabs" aria-label="Quick">
       <button aria-current={!folder && !sheet && !page ? 'page' : undefined} onClick={() => { location.hash = ''; setSheet(''); scrollTo(0, 0) }}><P.House />Today</button>
       <button aria-current={(page === 'plan' || page === 'week') && !sheet ? 'page' : undefined} onClick={() => { setSheet(''); location.hash = 'plan' }}><P.Notebook />Plan</button>

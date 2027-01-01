@@ -6,7 +6,6 @@ import { Icon } from './ui'
 
 const PLAN: Record<string, [string, string[]]> = {
   academics: ['Step 5', ['Chapters you add yourself', 'Seven checklists per chapter', 'Concept clarity rating', 'Formula library', 'Revision dates', 'Tests and study hours']],
-  faith: ['Step 4', ['Daily prayers and consistency', 'Private excused days', 'Qur’an pages and goal', 'Prayer history calendar', 'Ramadan, when it begins']],
   growth: ['Step 6', ['Goals for 2027 with milestones', 'Monthly goals linked to them', 'Full habit history and charts']],
   wellness: ['Step 6', ['Movement', 'Sleep', 'Hydration', 'Self-care checklist']],
   reading: ['Step 6', ['Bookshelf, cards and table', 'Covers, quotes and reviews', '50-book challenge', 'Monthly reading']],
