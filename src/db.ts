@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react'
 type Base = { id: string; sample?: boolean; updatedAt?: number }
 export type Task = Base & { title: string; priority: 'high' | 'medium' | 'low'; date: string; deadline?: string; done: boolean; order: number }
 export type Block = Base & { date: string; start: string; end: string; title: string; color: string }
-export type Ev = Base & { date: string; time?: string; title: string; kind: 'event' | 'appointment' | 'deadline' | 'reminder'; notes?: string }
+export type Ev = Base & { date: string; time?: string; title: string; kind: 'event' | 'appointment' | 'deadline' | 'reminder'; notes?: string; milestone?: boolean }
 export type Priority = Base & { date: string; slot: number; text: string; done: boolean }
 export type Habit = Base & { name: string; order: number; kind?: 'prayers' }
 export type HabitLog = Base & { habit: string; date: string }
@@ -15,13 +15,15 @@ export type Folder = Base & { name: string; icon: string; deep: string; mid: str
 export type Card = Base & { order: number; span: number; hidden?: boolean; tint?: string }
 export type Sticker = Base & { art?: string; image?: Blob; anchor: string; x: number; y: number; size: number; rot: number }
 export type Photo = Base & { image: Blob; caption: string; order: number }
+export type Note = Base & { text: string }
+export type MonthGoal = Base & { month: string; title: string; done: boolean; order: number }
 export type Settings = Base & { name: string; waterTarget: number; affirmation: string; fonts: string; paper: string; paperImage?: Blob; wall: string; accent: string; firstDay: number; collapsed?: boolean; arranged?: boolean; seeded?: boolean }
 export type Tables = {
   tasks: Task; blocks: Block; events: Ev; priorities: Priority; habits: Habit; habitLogs: HabitLog; prayers: Prayer
-  water: Water; folders: Folder; cards: Card; stickers: Sticker; photos: Photo; settings: Settings
+  water: Water; folders: Folder; cards: Card; stickers: Sticker; photos: Photo; settings: Settings; notes: Note; monthGoals: MonthGoal
 }
 type T = keyof Tables
-const names: T[] = ['tasks', 'blocks', 'events', 'priorities', 'habits', 'habitLogs', 'prayers', 'water', 'folders', 'cards', 'stickers', 'photos', 'settings']
+const names: T[] = ['tasks', 'blocks', 'events', 'priorities', 'habits', 'habitLogs', 'prayers', 'water', 'folders', 'cards', 'stickers', 'photos', 'settings', 'notes', 'monthGoals']
 
 const mem = Object.fromEntries(names.map(n => [n, new Map()])) as { [K in T]: Map<string, Tables[K]> }
 const snap = Object.fromEntries(names.map(n => [n, []])) as unknown as { [K in T]: Tables[K][] }

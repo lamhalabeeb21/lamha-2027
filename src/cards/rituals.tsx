@@ -31,6 +31,15 @@ export function WaterCard({ today }: { today: string }) {
   </div>
 }
 
+/** One day's habits as a plain checklist. */
+export function HabitDay({ today }: { today: string }) {
+  const habits = [...useTable('habits')].sort((a, b) => a.order - b.order), logs = new Set(useTable('habitLogs').map(l => l.id)), n = useTable('prayers').find(p => p.id === today)?.done.length ?? 0
+  const has = (h: Habit) => h.kind === 'prayers' ? n === 5 : logs.has(`${h.id}_${today}`)
+  return <><ul className="tasks">{habits.map(h => <li key={h.id}>{h.kind === 'prayers' ? <><span className="check" aria-hidden="true" aria-checked={n === 5}><i>{n === 5 && <P.Check weight="bold" />}</i></span><span className="row"><span>{h.name}</span><small>{n} of 5, from your prayers</small></span></>
+    : <Check on={has(h)} label={h.name} onClick={() => { const id = `${h.id}_${today}`; has(h) ? remove('habitLogs', id) : put('habitLogs', { id, habit: h.id, date: today }) }}><span className="ht">{h.name}</span></Check>}</li>)}</ul>
+    <p className="foot"><span>{habits.filter(has).length} of {habits.length} done</span></p></>
+}
+
 export function Habits({ today }: { today: string }) {
   const { firstDay } = useSettings(), habits = [...useTable('habits')].sort((a, b) => a.order - b.order), logs = useTable('habitLogs'), prayers = useTable('prayers')
   const [view, setView] = useState<'week' | 'month'>('week'), [at, setAt] = useState(0)

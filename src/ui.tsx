@@ -17,7 +17,7 @@ export function Toast() {
 }
 
 /* ---------- one form dialog for every add / edit ---------- */
-type Field = { name: string; label: string; type?: 'text' | 'textarea' | 'date' | 'time' | 'number' | 'select' | 'color' | 'swatch' | 'icon'; options?: [string, string][] | string[]; required?: boolean; half?: boolean; max?: number }
+type Field = { name: string; label: string; type?: 'text' | 'textarea' | 'date' | 'time' | 'number' | 'select' | 'color' | 'swatch' | 'icon' | 'check'; options?: [string, string][] | string[]; required?: boolean; half?: boolean; max?: number }
 type Form = { title: string; fields: Field[]; values: Record<string, any>; save: string; onSave: (v: any) => string | void; onDelete?: () => void; deleteLabel?: string }
 let form: Form | null = null
 const fsubs = new Set<() => void>()
@@ -50,12 +50,12 @@ function FormDialog({ f }: { f: Form }) {
         const opts = (x.options ?? []).map(o => typeof o === 'string' ? [o, o] : o)
         const group = x.type === 'swatch' || x.type === 'icon'
         return <div key={x.name} className={x.half ? 'half' : ''}>
-          {group ? <span className="lab" id={id + '-l'}>{x.label}</span> : <label htmlFor={id}>{x.label}</label>}
+          {x.type === 'check' ? <label className="tick" htmlFor={id}><input id={id} type="checkbox" checked={!!v[x.name]} onChange={e => ch(x.name, e.target.checked)} /> {x.label}</label> : <>{group ? <span className="lab" id={id + '-l'}>{x.label}</span> : <label htmlFor={id}>{x.label}</label>}
           {x.type === 'textarea' ? <textarea rows={3} {...common} />
             : x.type === 'select' ? <select {...common}>{opts.map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select>
             : x.type === 'swatch' ? <Swatches label={x.label} value={val} options={x.options as string[]} onPick={c => ch(x.name, c)} />
             : x.type === 'icon' ? <div className="swatches" role="group" aria-labelledby={id + '-l'}>{Object.keys(ICONS).map(k => <button type="button" key={k} className="ic" aria-label={k} aria-pressed={val === k} onClick={() => ch(x.name, k)}><Icon name={k} /></button>)}</div>
-            : <input type={x.type ?? 'text'} maxLength={x.max ?? 200} min={x.type === 'number' ? 1 : undefined} max={x.type === 'number' ? x.max : undefined} {...common} />}
+            : <input type={x.type ?? 'text'} maxLength={x.max ?? 200} min={x.type === 'number' ? 1 : undefined} max={x.type === 'number' ? x.max : undefined} {...common} />}</>}
         </div>
       })}</div>
       {err && <p className="err" role="alert">{err}</p>}

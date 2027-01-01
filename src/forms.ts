@@ -1,5 +1,5 @@
-import { addDays, hhmm, mins } from './date'
-import { all, patch, put, remove, uid, type Block, type Ev, type Folder, type Habit, type Photo, type Tables, type Task } from './db'
+import { addDays, fmt, hhmm, mins } from './date'
+import { all, patch, put, remove, uid, type Block, type Ev, type Folder, type Habit, type MonthGoal, type Photo, type Tables, type Task } from './db'
 import { FOLDERS, nextOrder } from './defaults'
 import { openForm, say } from './ui'
 
@@ -25,8 +25,28 @@ export const KINDS: Record<Ev['kind'], string> = { event: 'Event', appointment: 
 export const editEvent = (date: string, e?: Ev) => openForm({
   title: e ? 'Edit date' : 'New date', save: e ? 'Save' : 'Add to calendar', values: e ?? { title: '', kind: 'event', date, time: '', notes: '' },
   fields: [{ name: 'title', label: 'What is it?', required: true }, { name: 'kind', label: 'Type', type: 'select', options: Object.entries(KINDS) },
-    { name: 'date', label: 'Date', type: 'date', required: true, half: true }, { name: 'time', label: 'Time (optional)', type: 'time', half: true }, { name: 'notes', label: 'Notes', type: 'textarea' }],
+    { name: 'date', label: 'Date', type: 'date', required: true, half: true }, { name: 'time', label: 'Time (optional)', type: 'time', half: true }, { name: 'notes', label: 'Notes', type: 'textarea' }, { name: 'milestone', label: 'An important milestone for my year', type: 'check' }],
   onSave: v => put('events', { ...v, id: e?.id ?? uid() }), onDelete: e && (() => del('events', e, KINDS[e.kind])),
+})
+/** One form for anything on a given day, used by the week and the calendar. */
+export const addTo = (date: string) => openForm({
+  title: 'Add to ' + fmt(date, { weekday: 'long', day: 'numeric', month: 'long' }), save: 'Add', values: { what: 'task', title: '', start: '', end: '' },
+  fields: [{ name: 'title', label: 'What is it?', required: true }, { name: 'what', label: 'Type', type: 'select', options: [['task', 'Task'], ['block', 'Activity in the timetable'], ...Object.entries(KINDS) as [string, string][]] },
+    { name: 'start', label: 'Time (not for tasks)', type: 'time', half: true }, { name: 'end', label: 'Ends (activities only)', type: 'time', half: true }],
+  onSave: v => {
+    const title = v.title.trim(), id = uid()
+    if (v.what === 'task') put('tasks', { id, title, priority: 'medium', date, done: false, order: nextOrder(all('tasks')) })
+    else if (v.what === 'block') {
+      if (!v.start) return 'An activity needs a start time.'
+      const end = v.end || hhmm(Math.min(1439, mins(v.start) + 60))
+      if (mins(end) <= mins(v.start)) return 'The end time needs to be after the start time.'
+      put('blocks', { id, date, start: v.start, end, title, color: COLORS[0] })
+    } else put('events', { id, date, time: v.start, title, kind: v.what })
+  },
+})
+export const editMonthGoal = (month: string, g?: MonthGoal) => openForm({
+  title: g ? 'Edit goal' : 'New goal for ' + fmt(month + '-01', { month: 'long' }), save: g ? 'Save goal' : 'Add goal', values: g ?? { title: '' }, fields: [{ name: 'title', label: 'Goal', required: true }],
+  onSave: v => put('monthGoals', g ? { ...g, title: v.title } : { id: uid(), month, title: v.title, done: false, order: nextOrder(all('monthGoals')) }), onDelete: g && (() => del('monthGoals', g, 'Goal')),
 })
 export const editHabit = (h?: Habit) => openForm({
   title: h ? 'Edit habit' : 'New habit', save: h ? 'Save habit' : 'Add habit', values: h ?? { name: '' }, fields: [{ name: 'name', label: 'Habit', required: true }],
